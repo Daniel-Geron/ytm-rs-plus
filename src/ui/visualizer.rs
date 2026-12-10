@@ -77,12 +77,6 @@ impl Style {
             _ => Vec::new(),
         }
     }
-
-    /// Whether it moves on its own between the audio's updates (~21 ms), so it wants the
-    /// screen's rate rather than 30 fps.
-    fn moving(self) -> bool {
-        matches!(self, Self::Circles | Self::Experimental | Self::DiscoBall | Self::Snowfall)
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -112,6 +106,9 @@ pub struct Vis {
     peaks: Vec<f32>,
     spin: f32,
     zoom: f32,
+    /// Wavy's line as shown, and the peak its gain follows.
+    wave_shown: Vec<f32>,
+    wave_peak: f32,
     palette: Option<(Color32, [Color32; 6])>,
 }
 
@@ -133,6 +130,8 @@ impl Vis {
             peaks: Vec::new(),
             spin: 0.0,
             zoom: 1.0,
+            wave_shown: Vec::new(),
+            wave_peak: 0.0,
             palette: None,
         }
     }
@@ -320,7 +319,7 @@ pub(super) fn paint(app: &mut App, painter: &Painter, rect: Rect, k: f32) {
     match vis.style {
         Style::Off => {}
         Style::Classic => classic(&f),
-        Style::Wavy => wavy(&f),
+        Style::Wavy => wavy(vis, &f),
         Style::Bars => bars(&f),
         Style::Circles => circles(vis, &f),
         Style::Experimental => experimental(vis, &f),
@@ -329,9 +328,10 @@ pub(super) fn paint(app: &mut App, painter: &Painter, rect: Rect, k: f32) {
         Style::Snowfall => snowfall(vis, &f),
         Style::RetroBars => retro_bars(vis, &f),
     }
-    // The audio's bands change every ~21 ms: 30 fps does them, without drawing Now playing
-    // at the screen's full rate. What moves on its own wants that rate.
-    ctx.request_repaint_after(std::time::Duration::from_millis(if vis.style.moving() { 16 } else { 33 }));
+    // New audio every ~3 ms: a frame at every refresh of the screen (vsync and `pace` hold
+    // it there), past the 60 fps that frames otherwise wait for (`frame_pace`).
+    app.full_rate_frame = true;
+    ctx.request_repaint();
 }
 
 /// A bar per band along the bottom, in the accent, faint enough for what's over it.
@@ -347,29 +347,35 @@ fn classic(f: &Frame) {
     }
 }
 
-/// The waveform as a glowing white line across the middle, over a dark band of the accent.
-fn wavy(f: &Frame) {
-    let (h, s, _) = to_hsl(f.accent);
+/// The waveform as a glowing white line across the middle, over a dark band.
+fn wavy(vis: &mut Vis, f: &Frame) {
     let r = f.r;
-    let dark = hsl(h, s, 0.15);
     let band_r = Rect::from_center_size(r.center(), vec2(r.width(), r.height() * 0.6));
-    vgrad(f.p, band_r, &[(0.0, Color32::TRANSPARENT), (0.5, f.c(theme::with_alpha(dark, 0.7))), (1.0, Color32::TRANSPARENT)]);
+    vgrad(f.p, band_r, &[(0.0, Color32::TRANSPARENT), (0.5, f.c(Color32::from_black_alpha(150))), (1.0, Color32::TRANSPARENT)]);
+    // Like an oscilloscope, each frame starts at a rising zero crossing near the start of
+    // the waveform, so a steady note stands still instead of shimmering sideways from
+    // one frame to the next.
     const N: usize = 192;
-    let chunk = WAVE / N;
-    // Scaled to the window's own peak, so a quiet song still waves: music sits far
-    // under full scale.
+    const SHOWN: usize = WAVE * 3 / 4;
+    let chunk = SHOWN / N;
+    let smooth = |i: usize| (f.wave[i] + f.wave[i + 1]) / 2.0;
+    let start = (1..WAVE - SHOWN).find(|&i| smooth(i - 1) < 0.0 && smooth(i) >= 0.0).unwrap_or(0);
+    let wave = &f.wave[start..start + SHOWN];
+    if vis.wave_shown.len() != N {
+        vis.wave_shown = vec![0.0; N];
+    }
+    for (i, shown) in vis.wave_shown.iter_mut().enumerate() {
+        // A few samples averaged: one alone at this width is a scribble.
+        *shown = wave[i * chunk..(i + 1) * chunk].iter().sum::<f32>() / chunk as f32;
+    }
+    // Scaled to the song's own peak, so a quiet one still waves (music sits far under full
+    // scale): up at once, down slowly, so the gain doesn't pump.
     let peak = f.wave.iter().fold(0.0f32, |m, v| m.max(v.abs())).max(0.08);
-    let amp = r.height() * 0.35 * 0.9 / peak;
-    let pts: Vec<Pos2> = (0..N)
-        .map(|i| {
-            // A few samples averaged: one alone at this width is a scribble.
-            let v = f.wave[i * chunk..(i + 1) * chunk].iter().sum::<f32>() / chunk as f32;
-            pos2(r.left() + r.width() * i as f32 / (N - 1) as f32, r.center().y + v * amp)
-        })
-        .collect();
-    let glow = hsl(h, s.max(0.5), 0.6);
-    for (w, a) in [(28.0, 0.08), (18.0, 0.16), (12.0, 0.3)] {
-        f.p.add(Shape::line(pts.clone(), Stroke::new(w, f.c(theme::with_alpha(glow, a)))));
+    vis.wave_peak = if peak > vis.wave_peak { peak } else { vis.wave_peak + (peak - vis.wave_peak) * (1.0 - (-f.dt * 4.0).exp()) };
+    let amp = r.height() * 0.35 * 0.9 / vis.wave_peak.max(0.08);
+    let pts: Vec<Pos2> = vis.wave_shown.iter().enumerate().map(|(i, v)| pos2(r.left() + r.width() * i as f32 / (N - 1) as f32, r.center().y + (v * amp).clamp(-r.height() / 2.0, r.height() / 2.0))).collect();
+    for (w, a) in [(28.0, 0.06), (18.0, 0.12), (12.0, 0.22)] {
+        f.p.add(Shape::line(pts.clone(), Stroke::new(w, f.c(theme::with_alpha(Color32::WHITE, a)))));
     }
     f.p.add(Shape::line(pts, Stroke::new(6.0, f.c(Color32::WHITE))));
 }
@@ -677,20 +683,29 @@ fn retro_bars(vis: &mut Vis, f: &Frame) {
 pub(super) fn button(ui: &mut Ui, compact: bool, on: bool) -> egui::Response {
     let name = crate::tr!("settings-visualizer");
     let resp = if compact { super::titlebar::notch_button(ui, ' ', 15.0, name, on) } else { widgets::icon_button(ui, ' ', 18.0, name, on) };
+    glyph(ui, &resp, if compact { 15.0 } else { 18.0 }, on);
+    resp
+}
+
+/// The visualizer's icon, a little meter, `size` like a font icon's, over a button
+/// drawn without one (Lucide's subset here has none to fit).
+pub(super) fn glyph(ui: &Ui, resp: &egui::Response, size: f32, on: bool) {
     let h = theme::anim_bool(ui.ctx(), resp.id.with("vis-h"), resp.hovered() || on, 0.15);
     let color = theme::lerp_color(theme::text_dim(), theme::text(), h);
-    let s = if compact { 15.0 } else { 18.0 } / 18.0;
+    let s = size / 18.0;
     for (i, frac) in [0.45, 1.0, 0.7, 0.3].into_iter().enumerate() {
         let x = resp.rect.center().x + (i as f32 - 1.5) * 4.4 * s;
         let half = 8.0 * s * frac;
         ui.painter().line_segment([pos2(x, resp.rect.center().y - half), pos2(x, resp.rect.center().y + half)], Stroke::new(2.0 * s, color));
     }
-    resp
 }
 
-/// The picker under the header's button: the styles, the chosen one's variants, and where it draws.
-pub(super) fn menu(app: &mut App, resp: &egui::Response) {
-    widgets::menu_popup(resp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+/// The picker from the player bar's button (or, in full screen, the header's): the styles, the chosen one's variants, and where it draws.
+/// `above`: from the player bar, opening upward.
+pub(super) fn menu(app: &mut App, resp: &egui::Response, above: bool) {
+    let popup = widgets::menu_popup(resp);
+    let popup = if above { popup.align(egui::RectAlign::TOP_END).align_alternatives(&[egui::RectAlign::BOTTOM_END]) } else { popup };
+    popup.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         widgets::menu_body(ui, 260.0);
         picker(app, ui);
     });
@@ -744,7 +759,7 @@ fn picker(app: &mut App, ui: &mut Ui) {
 /// Settings › Appearance › Visualizer's control: the same picker, in a dropdown.
 pub(super) fn settings_control(app: &mut App, ui: &mut Ui) {
     let btn = super::pages::dropdown_button(ui, app.vis.style.label(), 170.0, crate::tr!("settings-visualizer"));
-    menu(app, &btn);
+    menu(app, &btn, false);
 }
 
 /// Whether Now playing shows it now, and how strongly: less behind lyrics or the queue.

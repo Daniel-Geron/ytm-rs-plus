@@ -455,20 +455,23 @@ fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, co
         ui.spacing_mut().item_spacing.x = 4.0;
     }
     let chip = |ui: &mut Ui, label: &str, on: bool| if compact { super::titlebar::notch_chip(ui, label, on) } else { widgets::default_chip(ui, label, on) };
-    let (g, name) = if app.fullscreen { (icon::SHRINK, crate::tr!("player-exit-full-screen")) } else { (icon::EXPAND, crate::tr!("player-full-screen")) };
-    let fs_btn = if compact { super::titlebar::notch_button(ui, g, 15.0, name, false) } else { icon_button(ui, g, 18.0, name, false) };
-    if fs_btn.clicked() {
-        let fs = !app.fullscreen;
-        app.set_fullscreen(ui.ctx(), fs);
+    // Full screen and the visualizer are in the player bar; full screen has none, so
+    // there they're up here, the way out of it among them.
+    let mut focused = false;
+    if app.fullscreen {
+        let fs_btn = if compact { super::titlebar::notch_button(ui, icon::SHRINK, 15.0, crate::tr!("player-exit-full-screen"), false) } else { icon_button(ui, icon::SHRINK, 18.0, crate::tr!("player-exit-full-screen"), false) };
+        if fs_btn.clicked() {
+            app.set_fullscreen(ui.ctx(), false);
+        }
+        let vis_btn = (!video_mode).then(|| super::visualizer::button(ui, compact, app.vis.on()));
+        if let Some(b) = &vis_btn {
+            super::visualizer::menu(app, b, false);
+        }
+        ui.add_space(if compact { 2.0 } else { 8.0 });
+        // Its picker open keeps them out: they'd take it with them going.
+        let vis_open = vis_btn.as_ref().is_some_and(|b| egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(b)));
+        focused = fs_btn.has_focus() || vis_open || vis_btn.is_some_and(|b| b.has_focus());
     }
-    let vis_btn = (!video_mode).then(|| super::visualizer::button(ui, compact, app.vis.on()));
-    if let Some(b) = &vis_btn {
-        super::visualizer::menu(app, b);
-    }
-    ui.add_space(if compact { 2.0 } else { 8.0 });
-    // Its picker open keeps them out: they'd take it with them going.
-    let vis_open = vis_btn.as_ref().is_some_and(|b| egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(b)));
-    let mut focused = fs_btn.has_focus() || vis_open || vis_btn.is_some_and(|b| b.has_focus());
     // Clicking the active chip again turns it off, leaving just the artwork. These look
     // the same in every theme.
     // Comments, rightmost of the three (right to left: drawn first), with Settings ›

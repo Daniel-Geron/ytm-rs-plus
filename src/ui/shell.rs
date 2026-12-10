@@ -2143,7 +2143,10 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         (plain, album)
     });
     let right_button_step = 40.0;
-    let speed_w = if app.tempo_on { right_button_step } else { 0.0 };
+    // Now playing's full screen and visualizer buttons, while it's open (with no video,
+    // the visualizer's), and the speed's.
+    let np_buttons = usize::from(app.np_open) + usize::from(app.np_open && app.shown_video().is_none());
+    let speed_w = (np_buttons + usize::from(app.tempo_on)) as f32 * right_button_step;
     // The right-hand buttons left with `fold` of them folded away (see `song_left_fold`), speed too.
     let right_buttons = |fold: usize| bar_right_buttons(fold) + speed_w;
     // How the theme spreads and scales the transport's buttons.
@@ -2614,6 +2617,17 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         let opened = out.clicked();
         let popup = widgets::menu_popup(&out).align(egui::RectAlign::TOP_END).align_alternatives(&[egui::RectAlign::BOTTOM_END]);
         super::pages::play_on_menu(app, opened, popup, 320.0);
+    }
+    if app.np_open {
+        if right_btn(ui, icon::EXPAND, crate::tr!("player-full-screen"), false).clicked() {
+            app.set_fullscreen(ui.ctx(), true);
+        }
+        if app.shown_video().is_none() {
+            let on = app.vis.on();
+            let resp = right_btn(ui, ' ', crate::tr!("settings-visualizer"), on);
+            super::visualizer::glyph(ui, &resp, size, on);
+            super::visualizer::menu(app, &resp, true);
+        }
     }
     if app.tempo_on {
         tempo_button(app, ui, button_rect(rx), size, bar_rest, accent, dot_floor);

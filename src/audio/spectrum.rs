@@ -1,18 +1,26 @@
 //! The visualizer's bars: how loud the playing song is in each of `BARS` bands, from a
-//! band-pass filter per band (log-spaced, 40 Hz up), measured over ~21 ms windows and
-//! smoothed like the level meter (fast up, slow down). Runs only while the visualizer
-//! is on (see `Meter`).
+//! band-pass filter per band (log-spaced, 40 Hz up), its power averaged over ~21 ms and
+//! smoothed like the level meter (fast up, slow down), and the waveform. Both are sent
+//! every `HOP` frames (~3 ms), so the visualizer has new data at any screen's refresh
+//! rate. Runs only while the visualizer is on (see `Meter`).
 
 use std::f32::consts::PI;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 pub const BARS: usize = 48;
-/// Mono samples in the waveform the Wavy visualizer draws: every 2nd frame of a window.
+/// Mono samples in the waveform the Wavy visualizer draws: every 2nd frame of the last
+/// window, oldest first.
 pub const WAVE: usize = (WINDOW / 2) as usize;
 const LOW_HZ: f32 = 40.0;
 const HIGH_HZ: f32 = 16_000.0;
-/// Frames per measurement: about 21 ms at 48 kHz.
+/// Frames the band power averages over: about 21 ms at 48 kHz.
 const WINDOW: u32 = 1024;
+/// Frames between sends to the UI: about 2.7 ms at 48 kHz.
+const HOP: u32 = 128;
+/// The bars' smoothing per send: up 0.6 and down 0.15 per window, as before sends came
+/// every hop (1 - (1 - k)^(HOP / WINDOW)).
+const RISE: f32 = 0.108;
+const FALL: f32 = 0.0201;
 /// The quietest band shown, in dB below full scale: anything under it is an empty bar.
 const FLOOR_DB: f32 = 60.0;
 
@@ -77,7 +85,9 @@ pub struct Spectrum {
     frame: f32,
     channel: usize,
     frames: u32,
+    /// The waveform as a ring, `head` its oldest sample.
     wave: [f32; WAVE],
+    head: usize,
 }
 
 impl Spectrum {
@@ -89,10 +99,10 @@ impl Spectrum {
         // Each band as wide as the step between them.
         let q = step.sqrt() / (step - 1.0);
         let bands = std::array::from_fn(|i| BandPass::new(LOW_HZ * step.powi(i as i32), q, rate));
-        Self { bands, power: [0.0; BARS], shown: [0.0; BARS], channels: channels.max(1) as usize, frame: 0.0, channel: 0, frames: 0, wave: [0.0; WAVE] }
+        Self { bands, power: [0.0; BARS], shown: [0.0; BARS], channels: channels.max(1) as usize, frame: 0.0, channel: 0, frames: 0, wave: [0.0; WAVE], head: 0 }
     }
 
-    /// One interleaved sample in; every `WINDOW` frames, the bars out to `out` and the
+    /// One interleaved sample in; every `HOP` frames, the bars out to `out` and the
     /// waveform to `wave`.
     pub fn push(&mut self, s: f32, out: &Bars, wave: &Wave) {
         self.frame += s;
@@ -102,29 +112,36 @@ impl Spectrum {
         }
         let x = self.frame / self.channels as f32;
         (self.frame, self.channel) = (0.0, 0);
+        // A running average over about a window: a new reading every hop, no older than one.
+        const A: f32 = 1.0 / WINDOW as f32;
         for (band, p) in self.bands.iter_mut().zip(&mut self.power) {
             let y = band.run(x);
-            *p += y * y;
+            *p += (y * y - *p) * A;
+            // Silence decays it toward denormals too.
+            if *p < 1e-20 {
+                *p = 0.0;
+            }
         }
         if self.frames.is_multiple_of(2) {
-            self.wave[(self.frames / 2) as usize] = x;
+            self.wave[self.head] = x;
+            self.head = (self.head + 1) % WAVE;
         }
         self.frames += 1;
-        if self.frames < WINDOW {
+        if self.frames < HOP {
             return;
         }
         self.frames = 0;
-        for (w, out) in self.wave.iter().zip(&wave.0) {
+        let (new, old) = self.wave.split_at(self.head);
+        for (w, out) in old.iter().chain(new).zip(&wave.0) {
             out.store(w.to_bits(), Ordering::Relaxed);
         }
-        for ((p, shown), out) in self.power.iter_mut().zip(&mut self.shown).zip(&out.0) {
+        for ((p, shown), out) in self.power.iter().zip(&mut self.shown).zip(&out.0) {
             // RMS in dB, over the floor, to 0..1; a sine at full scale reads about 1.
-            let db = 10.0 * (*p / WINDOW as f32 * 2.0).max(1e-12).log10();
+            let db = 10.0 * (p * 2.0).max(1e-12).log10();
             let v = ((db + FLOOR_DB) / FLOOR_DB).clamp(0.0, 1.0);
-            let k = if v > *shown { 0.6 } else { 0.15 };
+            let k = if v > *shown { RISE } else { FALL };
             *shown += (v - *shown) * k;
             out.store(shown.to_bits(), Ordering::Relaxed);
-            *p = 0.0;
         }
     }
 }
