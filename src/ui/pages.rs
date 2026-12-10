@@ -3314,7 +3314,7 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
                     let current = app.accent_source;
                     // Custom starts from the colour showing now (before light pages deepen
                     // it, or it would be deepened twice).
-                    let options = [AccentSource::Theme, AccentSource::System, AccentSource::File, AccentSource::Custom(app.base_accent())];
+                    let options = [AccentSource::Theme, AccentSource::Cover, AccentSource::System, AccentSource::File, AccentSource::Custom(app.base_accent())];
                     for o in options.into_iter().filter(|o| has_system || *o != AccentSource::System) {
                         let selected = std::mem::discriminant(&o) == std::mem::discriminant(&current);
                         if option_row(ui, o.label(), selected).clicked() {
@@ -3348,6 +3348,24 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
                     ui.add_space(8.0);
                     super::colorpick::button(ui, c, tr!("settings-custom-accent-colour"));
                 }
+            });
+            // ThemeSong's Dynamic theme: the album art's colors, as strong as you like them.
+            if app.accent_source == AccentSource::Cover {
+                let percent = |v: f32| format!("{}%", (v * 100.0).round() as i32);
+                divider(ui);
+                setting_row_wide(ui, tr!("settings-accent-saturation"), Some(tr!("settings-accent-saturation-desc")), SLIDER_W, |ui| {
+                    step_slider(ui, &mut app.accent_saturation, (0.0, 2.0, 0.05), Some(1.0), percent, tr!("settings-accent-saturation"));
+                });
+                divider(ui);
+                setting_row_wide(ui, tr!("settings-accent-brightness"), Some(tr!("settings-accent-brightness-desc")), SLIDER_W, |ui| {
+                    step_slider(ui, &mut app.accent_brightness, (0.5, 1.5, 0.05), Some(1.0), percent, tr!("settings-accent-brightness"));
+                });
+            }
+            divider(ui);
+            ui.add_enabled_ui(app.accent_source != AccentSource::File, |ui| {
+                setting_row(ui, tr!("settings-dynamic-pages"), Some(tr!("settings-dynamic-pages-desc")), |ui| {
+                    toggle(ui, &mut app.dynamic_pages, tr!("settings-dynamic-pages"));
+                });
             });
         }
         divider(ui);
@@ -4098,6 +4116,10 @@ fn settings_shortcuts(ui: &mut Ui) {
             (tr!("settings-volume-up-down"), &[tr!("settings-ctrl"), "↑ / ↓"]),
             (tr!("settings-shortcut-seek"), &["← / →"]),
             (tr!("settings-shortcut-like"), &["+"]),
+            (tr!("settings-shortcut-speed"), &["S / D"]),
+            (tr!("settings-shortcut-speed-reset"), &["R"]),
+            (tr!("settings-shortcut-speed-preferred"), &["G"]),
+            (tr!("settings-shortcut-skip"), &["Z / X"]),
             (tr!("settings-shortcut-command-palette"), &[tr!("settings-ctrl"), "K"]),
             (tr!("settings-search"), &[tr!("settings-ctrl"), "F"]),
             (tr!("settings-shortcut-find-in-list"), &[tr!("settings-ctrl"), tr!("settings-shift"), "F"]),
@@ -4774,6 +4796,39 @@ fn settings_tempo(app: &mut App, ui: &mut Ui) {
                     }
                 });
             });
+        });
+    });
+    settings_speed_keys(app, ui);
+}
+
+/// Settings › Playback › Speed keys: the Video Speed Controller extension's keys.
+fn settings_speed_keys(app: &mut App, ui: &mut Ui) {
+    use crate::audio::tempo::{MAX_SPEED, MIN_SPEED};
+    settings_section(ui, tr!("settings-speed-keys"), None, None, |ui| {
+        setting_row(ui, tr!("settings-speed-keys"), Some(tr!("settings-speed-keys-desc")), |ui| {
+            toggle(ui, &mut app.speed_keys.on, tr!("settings-speed-keys"));
+        });
+        ui.add_enabled_ui(app.speed_keys.on, |ui| {
+            divider(ui);
+            setting_row_wide(ui, tr!("settings-speed-step"), Some(tr!("settings-speed-step-desc")), SLIDER_W, |ui| {
+                step_slider(ui, &mut app.speed_keys.step, (0.05, 0.5, 0.05), Some(0.1), times, tr!("settings-speed-step"));
+            });
+            divider(ui);
+            setting_row_wide(ui, tr!("settings-speed-preferred"), Some(tr!("settings-speed-preferred-desc")), SLIDER_W, |ui| {
+                step_slider(ui, &mut app.speed_keys.preferred, (MIN_SPEED, MAX_SPEED, 0.05), Some(1.0), times, tr!("settings-speed-preferred"));
+            });
+            divider(ui);
+            setting_row_wide(ui, tr!("settings-speed-skip"), Some(tr!("settings-speed-skip-desc")), SLIDER_W, |ui| {
+                step_slider(ui, &mut app.speed_keys.skip, (1.0, 60.0, 1.0), Some(10.0), |v| tr!("settings-seconds-short", count = v.round() as i64), tr!("settings-speed-skip"));
+            });
+            divider(ui);
+            setting_row(ui, tr!("settings-speed-show"), Some(tr!("settings-speed-show-desc")), |ui| {
+                toggle(ui, &mut app.speed_keys.show, tr!("settings-speed-show"));
+            });
+        });
+        divider(ui);
+        setting_row(ui, tr!("settings-speed-remember"), Some(tr!("settings-speed-remember-desc")), |ui| {
+            toggle(ui, &mut app.speed_keys.remember, tr!("settings-speed-remember"));
         });
     });
 }

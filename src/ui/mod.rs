@@ -15,6 +15,7 @@ mod comments;
 mod related;
 mod dev;
 mod dialogs;
+mod dynamic_theme;
 mod find;
 mod hotkeys;
 mod integrations;
@@ -41,6 +42,7 @@ mod saved;
 mod seek_wheel;
 mod shell;
 mod shuffle;
+mod speed_keys;
 mod titlebar;
 mod volume_wheel;
 pub use titlebar::{custom as custom_titlebar, init as init_titlebar, inset as titlebar_inset, set_hwnd as set_titlebar_hwnd};
@@ -191,6 +193,8 @@ fn start_page(choice: &Page, logged_in: bool, podcasts: bool) -> Page {
 pub enum AccentSource {
     /// The theme's own: a fixed colour, the cover's, or the system's.
     Theme,
+    /// The album art's, whatever the theme (Dynamic, as the ThemeSong extension has it).
+    Cover,
     /// The system accent colour, whatever the theme.
     System,
     /// `theme.conf` (every colour) or `accent.txt` (just this one) in the data folder, for
@@ -205,6 +209,7 @@ impl AccentSource {
     fn from_key(v: &str) -> Self {
         match v {
             "system" => Self::System,
+            "cover" => Self::Cover,
             "file" => Self::File,
             v => crate::preset::hex(v).map_or(Self::Theme, Self::Custom),
         }
@@ -214,6 +219,7 @@ impl AccentSource {
         match self {
             Self::Theme => String::new(),
             Self::System => "system".into(),
+            Self::Cover => "cover".into(),
             Self::File => "file".into(),
             Self::Custom(c) => egui::ecolor::HexColor::Hex6(c).to_string(),
         }
@@ -223,6 +229,7 @@ impl AccentSource {
         match self {
             Self::Theme => crate::tr!("ui-theme"),
             Self::System => crate::tr!("ui-system"),
+            Self::Cover => crate::tr!("settings-accent-album-art"),
             Self::File => crate::tr!("ui-from-file"),
             Self::Custom(_) => crate::tr!("settings-custom"),
         }
@@ -800,6 +807,13 @@ pub struct App {
     appearance: theme::Appearance,
     /// The theme's accent colour, the system's or the listener's own.
     accent_source: AccentSource,
+    /// Album art's accent made more or less colorful, and brighter or darker (1: as is).
+    accent_saturation: f32,
+    accent_brightness: f32,
+    /// Settings › Appearance › Color the pages: a shade of the accent instead of the theme's.
+    dynamic_pages: bool,
+    /// The pages' color shown, easing toward the accent's shade.
+    dynamic_bg: Option<Color32>,
     /// The play button and volume slider in the accent colour, like the progress line.
     accent_controls: bool,
     anim_bg: bool,
@@ -851,6 +865,8 @@ pub struct App {
     /// and the speed (not saved: 1× each launch).
     tempo_on: bool,
     speed: f32,
+    /// S, D, R, G, Z and X, and the speed shown as it changes.
+    speed_keys: speed_keys::State,
     /// Speed changes the tempo only, not the pitch (saved; on unless switched off).
     keep_pitch: bool,
     /// Transpose, in semitones, from the speed button's card: the pitch without the
@@ -1077,6 +1093,8 @@ impl App {
         language: Option<String>,
     ) -> Self {
         let get = |k: &str| storage.and_then(|s| s.get_string(k));
+        let speed_keys = speed_keys::State::load(&get);
+        let speed = speed_keys.initial_speed(&get);
         // Dev hook: YTM_FONT=<font name> tries a font without saving it.
         theme::set_font_choice(&dev_var("YTM_FONT").map(str::to_owned).or_else(|| get("font")).unwrap_or_default());
         let discord_enabled = get("discord_enabled").is_none_or(|v| v == "1");
@@ -1374,6 +1392,10 @@ impl App {
             // Dev hook: YTM_APPEARANCE=light|dark|system tries a mode without saving it.
             appearance: theme::Appearance::from_key(&dev_var("YTM_APPEARANCE").map(str::to_owned).or_else(|| get("appearance")).unwrap_or_default()),
             accent_source: AccentSource::from_key(&get("custom_accent").unwrap_or_default()),
+            accent_saturation: get("accent_saturation").and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(1.0).clamp(0.0, 2.0),
+            accent_brightness: get("accent_brightness").and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(1.0).clamp(0.5, 1.5),
+            dynamic_pages: get("dynamic_pages").is_some_and(|v| v == "1"),
+            dynamic_bg: None,
             accent_controls: get("accent_controls").is_some_and(|v| v == "1"),
             anim_bg: get("anim_bg").is_none_or(|v| v == "1"),
             bg_speed: shell::load_factor(get("bg_speed"), shell::BG_SPEED),
@@ -1408,7 +1430,8 @@ impl App {
                 balance: get("balance").and_then(|v| v.parse::<i8>().ok()).unwrap_or(0).clamp(-100, 100),
             },
             tempo_on: get("tempo").is_some_and(|v| v == "1"),
-            speed: 1.0,
+            speed,
+            speed_keys,
             keep_pitch: get("keep_pitch").is_none_or(|v| v == "1"),
             transpose: 0,
             reverb: 0,
@@ -1876,6 +1899,7 @@ impl App {
             AccentSource::System => theme::system_accent().unwrap_or_else(|| self.look().accent(self.accent)),
             AccentSource::File => (self.file_theme().accent).or_else(|| theme::file_accent(&self.accent_file())).unwrap_or_else(|| self.look().accent(self.accent)),
             AccentSource::Theme => self.look().accent(self.accent),
+            AccentSource::Cover => dynamic_theme::adjust(self.accent, self.accent_saturation, self.accent_brightness),
         }
     }
 
@@ -2359,7 +2383,8 @@ impl eframe::App for App {
         let np = theme::anim_bool_timed(&ctx, "np-open", self.np_open && self.current().is_some(), look.app.np_open_secs).min(1.0);
         // The pages keep their mode while now playing slides over them. Now playing is dark;
         // once it's most of the way up, so are the player bar and what opens over it.
-        theme::set_file_theme(&ctx, self.file_theme());
+        let pages = self.page_theme(&ctx);
+        theme::set_file_theme(&ctx, pages);
         let light = self.light_pages(&ctx) && !self.fullscreen;
         let bar_light = light && np < 0.5;
         theme::set_mode(&ctx, light);
@@ -2668,6 +2693,7 @@ impl eframe::App for App {
         shell::suggestions(self, &ctx);
         recognize::inline(self, &ctx);
         shell::toast(self, &ctx, now);
+        speed_keys::overlay(self, &ctx, now);
 
         // Full screen may have come or gone this frame, and the buttons go with it.
         titlebar::set_fullscreen(&ctx, self.fullscreen);
@@ -2843,6 +2869,9 @@ impl eframe::App for App {
         if dev_var("YTM_APPEARANCE").is_none() {
             storage.set_string("appearance", self.appearance.key().to_owned());
             storage.set_string("custom_accent", self.accent_source.key());
+            storage.set_string("accent_saturation", format!("{:.2}", self.accent_saturation));
+            storage.set_string("accent_brightness", format!("{:.2}", self.accent_brightness));
+            storage.set_string("dynamic_pages", b(self.dynamic_pages));
         }
         if std::env::var_os("YTM_THEME").is_none() {
             storage.set_string("theme", self.theme_id.clone());
@@ -2886,6 +2915,7 @@ impl eframe::App for App {
         storage.set_string("balance", self.stereo.balance.to_string());
         storage.set_string("tempo", b(self.tempo_on));
         storage.set_string("keep_pitch", b(self.keep_pitch));
+        self.speed_keys.save(&mut |k, v| storage.set_string(k, v), self.speed);
         storage.set_string("reverb_room", self.reverb_room.key().to_owned());
         storage.set_string("show_roman", b(self.show_roman));
         storage.set_string("show_trans", b(self.show_trans));

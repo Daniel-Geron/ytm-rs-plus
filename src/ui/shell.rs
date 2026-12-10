@@ -1784,6 +1784,11 @@ fn tempo_button(app: &mut App, ui: &mut Ui, r: Rect, size: f32, rest: f32, accen
             }
         })
         .on_hover_cursor(egui::CursorIcon::PointingHand);
+    // The wheel over it moves the speed a step a notch.
+    if resp.hovered() && !jam {
+        app.speed_wheel(ui.ctx(), ui.input(|i| i.time));
+    }
+    let changed = !jam && app.tempo_changed();
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
     if h > 0.0 {
         ui.painter().rect_filled(r, r.height() / 2.0, theme::glass(0.10 * h));

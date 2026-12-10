@@ -1367,6 +1367,20 @@ pub fn song_menu(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remov
 }
 
 /// The song menu's items, for menus that add their own (now playing's options).
+/// The song's video on youtube.com, where its views, likes and comments are.
+fn youtube_url(t: &Track) -> String {
+    format!("https://www.youtube.com/watch?v={}", t.stands_for.as_deref().unwrap_or(&t.id))
+}
+
+/// Genius's search for the song's lyrics: its title and first artist.
+fn genius_search_url(t: &Track) -> String {
+    let q = match t.artists.first() {
+        Some(a) => format!("{} {}", t.title, a.name),
+        None => t.title.clone(),
+    };
+    format!("https://genius.com/search?q={}", url::form_urlencoded::byte_serialize(q.as_bytes()).collect::<String>())
+}
+
 pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<&PlaylistRemove>, queued: Option<usize>, acts: &mut Vec<Action>) {
     if menu_row(ui, Some(icon::HEART), if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, true, liked.then_some(t)) {
         acts.push(Action::Like(t.clone(), !liked));
@@ -1401,6 +1415,13 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
     }
     if menu_action(ui, None, crate::tr!("ui-copy-link")) {
         acts.push(Action::Share(Target::Song(t.clone())));
+    }
+    // ThemeSong's two: the video on YouTube (views, likes and comments), and the words on Genius.
+    if menu_action(ui, None, crate::tr!("widget-open-on-youtube")) {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(youtube_url(t)));
+    }
+    if menu_action(ui, Some(icon::SEARCH), crate::tr!("widget-search-lyrics-genius")) {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(genius_search_url(t)));
     }
     match crate::downloads::file_for(t) {
         Some(path) => {

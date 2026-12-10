@@ -181,7 +181,7 @@ settings-0-db = 0 dB
 ## Speed and effects
 
 settings-playback-speed = Speed and effects
-settings-playback-speed-desc = Play songs faster or slower, in another key or with reverb, also from a button in the player bar. Lyrics stay in time. Back to normal each time ytm-rs starts.
+settings-playback-speed-desc = Play songs faster or slower, in another key or with reverb, also from a button in the player bar. Lyrics stay in time. Back to normal each time ytm-rs starts, unless Remember the speed is on.
 settings-speed = Speed
 settings-keep-pitch = Keep the pitch
 settings-keep-pitch-desc = Faster or slower without sounding higher or lower. Off, the pitch changes with the speed, like a record.
@@ -194,6 +194,23 @@ settings-reverb-room = Room
 settings-reverb-hall = Hall
 settings-reverb-big-hall = Big hall
 settings-playback-speed-jam-note = Back to normal while you're in a jam, so everyone hears the same song.
+
+## Speed keys, after the Video Speed Controller extension
+
+settings-speed-keys = Speed keys
+settings-speed-keys-desc = S slows down and D speeds up, R goes back to 1× and G to your preferred speed (press either again to go back), and Z and X skip back and forward. The wheel over the speed button in the player bar changes the speed too.
+settings-speed-step = Speed step
+settings-speed-step-desc = How much S, D and the wheel change the speed.
+settings-speed-preferred = Preferred speed
+settings-speed-preferred-desc = Where G takes you.
+settings-speed-skip = Skip
+settings-speed-skip-desc = How far Z and X go back and forward.
+# A number of seconds, as short as it can be: "10 s".
+settings-seconds-short = { $count } s
+settings-speed-show = Show the speed on screen
+settings-speed-show-desc = The new speed shows in the middle of the window for a moment.
+settings-speed-remember = Remember the speed
+settings-speed-remember-desc = Start at the speed you left, instead of 1×.
 
 ## Music videos
 
@@ -268,8 +285,15 @@ settings-mode-desc-windows = Light or dark pages, in any theme. System follows W
 settings-mode-desc = Light or dark pages, in any theme. System follows your system's setting. Now playing stays dark, over the album art.
 settings-mode = Mode
 settings-accent-desc-file = Follows the colors in theme.conf: the accent, the text and, if you like, the background. Save the file and the app follows in a couple of seconds. wallust or pywal can write it too.
-settings-accent-desc-windows = The theme's color, your Windows accent color, a color file, or one you pick.
-settings-accent-desc = The theme's color, a color file, or one you pick.
+settings-accent-album-art = Album art
+settings-accent-saturation = Accent saturation
+settings-accent-saturation-desc = How colorful the album art's accent is: less for a subtle one, more for a vivid one.
+settings-accent-brightness = Accent brightness
+settings-accent-brightness-desc = A darker or lighter album art accent.
+settings-dynamic-pages = Color the pages
+settings-dynamic-pages-desc = Pages take a deep shade of the accent, or a pale one in light mode, like the YouTube Music phone app. With Album art as the accent they change with each song.
+settings-accent-desc-windows = The theme's color, the album art's, your Windows accent color, a color file, or one you pick.
+settings-accent-desc = The theme's color, the album art's, a color file, or one you pick.
 settings-accent-colour = Accent color
 settings-edit-file = Edit file
 settings-custom-accent-colour = Custom accent color
@@ -558,6 +582,10 @@ settings-ctrl = Ctrl
 settings-volume-up-down = Volume up / down
 settings-shortcut-seek = Back / forward 5 seconds in the song
 settings-shortcut-like = Like the song playing, or remove its like
+settings-shortcut-speed = Slower / faster
+settings-shortcut-speed-reset = Speed back to 1×, or back to where it was
+settings-shortcut-speed-preferred = Preferred speed, or back to where it was
+settings-shortcut-skip = Back / forward by Skip (Speed keys)
 settings-shortcut-command-palette = Command palette: pages, settings, playlists and actions
 settings-shortcut-open-settings = Open Settings
 settings-other-keyboard-shortcuts = Other in-app keyboard shortcuts

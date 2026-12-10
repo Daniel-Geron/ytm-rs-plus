@@ -736,6 +736,9 @@ impl App {
             for (back, repeat) in seeks {
                 self.seek_by_key(ctx, back, repeat);
             }
+            if !self.mini.busy() {
+                self.speed_keys(ctx, ctx.input(|i| i.time));
+            }
         }
         if undo && self.undo.is_some() {
             self.actions.push(Action::Undo);

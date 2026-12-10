@@ -28,6 +28,14 @@
   <img src="docs/readme/v2/hero.jpg" alt="ytm-rs playing Espresso by Sabrina Carpenter with synced lyrics in the Apple Music theme, in front of the Home page, with the mini player floating over both" width="100%">
 </p>
 
+## In this fork
+
+This fork adds three browser extensions' features to the app itself:
+
+- **uBlock Origin:** nothing to add. ytm-rs plays YouTube's audio streams directly and never asks for, shows or plays ads. Podcasts added by RSS play their host's own file, ads included, as they do on the website.
+- **ThemeSong (Dynamic theme):** Settings › Themes › Accent color › **Album art** takes the accent from the cover in any theme, with **Accent saturation** and **Accent brightness** sliders. **Color the pages** gives the pages a deep shade of the accent (a pale one in light mode), easing to each new song's color, like the YouTube Music phone app. With a custom accent it's ThemeSong's Static theme. Every song's menu also has **Open on YouTube** and **Search lyrics on Genius**. The visualizer, sleep timer and full-screen lyrics were already in ytm-rs.
+- **Video Speed Controller:** Settings › Playback › **Speed keys**: **S** slower, **D** faster, **R** back to 1× (press again to go back), **G** your preferred speed (press again to go back), **Z** / **X** skip back and forward. The new speed shows in the middle of the window for a moment, the wheel over the speed button changes it, and **Remember the speed** keeps it across restarts. Step, preferred speed and skip length are adjustable. Speed stays within 0.5×–2×, where the pitch-keeping stretch still sounds clean.
+
 ## Why ytm-rs
 
 Most YouTube Music desktop apps are the website running in a hidden browser. ytm-rs draws everything itself, so it starts quickly, stays light and leaves your memory for everything else.

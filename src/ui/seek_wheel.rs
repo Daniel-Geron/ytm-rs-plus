@@ -202,7 +202,7 @@ impl SeekWheel {
 }
 
 impl App {
-    fn seek_length(&self) -> f32 {
+    pub(super) fn seek_length(&self) -> f32 {
         let status = &self.audio.status;
         status.duration().map(|d| d.as_secs_f32()).or(self.current().and_then(|t| t.duration).map(|d| d as f32)).unwrap_or(0.0)
     }
