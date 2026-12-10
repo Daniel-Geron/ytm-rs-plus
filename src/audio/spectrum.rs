@@ -6,7 +6,9 @@
 use std::f32::consts::PI;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-pub const BARS: usize = 24;
+pub const BARS: usize = 48;
+/// Mono samples in the waveform the Wavy visualizer draws: every 2nd frame of a window.
+pub const WAVE: usize = (WINDOW / 2) as usize;
 const LOW_HZ: f32 = 40.0;
 const HIGH_HZ: f32 = 16_000.0;
 /// Frames per measurement: about 21 ms at 48 kHz.
@@ -15,7 +17,24 @@ const WINDOW: u32 = 1024;
 const FLOOR_DB: f32 = 60.0;
 
 /// The bars, 0..1 each (f32 bits), for the UI to read.
-pub type Bars = [AtomicU32; BARS];
+pub type Bars = Atoms<BARS>;
+/// The last window's waveform, -1..1 each (f32 bits).
+pub type Wave = Atoms<WAVE>;
+
+/// f32s shared with the UI. Arrays past 32 have no `Default` of their own.
+pub struct Atoms<const N: usize>(pub [AtomicU32; N]);
+
+impl<const N: usize> Default for Atoms<N> {
+    fn default() -> Self {
+        Self(std::array::from_fn(|_| AtomicU32::new(0)))
+    }
+}
+
+impl<const N: usize> Atoms<N> {
+    pub fn read(&self) -> [f32; N] {
+        std::array::from_fn(|i| f32::from_bits(self.0[i].load(Ordering::Relaxed)))
+    }
+}
 
 /// A band-pass biquad (Audio EQ Cookbook, 0 dB peak gain).
 #[derive(Clone, Copy, Default)]
@@ -58,6 +77,7 @@ pub struct Spectrum {
     frame: f32,
     channel: usize,
     frames: u32,
+    wave: [f32; WAVE],
 }
 
 impl Spectrum {
@@ -69,11 +89,12 @@ impl Spectrum {
         // Each band as wide as the step between them.
         let q = step.sqrt() / (step - 1.0);
         let bands = std::array::from_fn(|i| BandPass::new(LOW_HZ * step.powi(i as i32), q, rate));
-        Self { bands, power: [0.0; BARS], shown: [0.0; BARS], channels: channels.max(1) as usize, frame: 0.0, channel: 0, frames: 0 }
+        Self { bands, power: [0.0; BARS], shown: [0.0; BARS], channels: channels.max(1) as usize, frame: 0.0, channel: 0, frames: 0, wave: [0.0; WAVE] }
     }
 
-    /// One interleaved sample in; every `WINDOW` frames, the bars out to `out`.
-    pub fn push(&mut self, s: f32, out: &Bars) {
+    /// One interleaved sample in; every `WINDOW` frames, the bars out to `out` and the
+    /// waveform to `wave`.
+    pub fn push(&mut self, s: f32, out: &Bars, wave: &Wave) {
         self.frame += s;
         self.channel += 1;
         if self.channel < self.channels {
@@ -85,12 +106,18 @@ impl Spectrum {
             let y = band.run(x);
             *p += y * y;
         }
+        if self.frames.is_multiple_of(2) {
+            self.wave[(self.frames / 2) as usize] = x;
+        }
         self.frames += 1;
         if self.frames < WINDOW {
             return;
         }
         self.frames = 0;
-        for ((p, shown), out) in self.power.iter_mut().zip(&mut self.shown).zip(out) {
+        for (w, out) in self.wave.iter().zip(&wave.0) {
+            out.store(w.to_bits(), Ordering::Relaxed);
+        }
+        for ((p, shown), out) in self.power.iter_mut().zip(&mut self.shown).zip(&out.0) {
             // RMS in dB, over the floor, to 0..1; a sine at full scale reads about 1.
             let db = 10.0 * (*p / WINDOW as f32 * 2.0).max(1e-12).log10();
             let v = ((db + FLOOR_DB) / FLOOR_DB).clamp(0.0, 1.0);
@@ -107,14 +134,15 @@ mod tests {
     use super::*;
 
     fn bars_for(hz: f32) -> [f32; BARS] {
-        let out: Bars = std::array::from_fn(|_| AtomicU32::new(0));
+        let out = Bars::default();
+        let wave = Wave::default();
         let mut s = Spectrum::new(48_000, 2);
         for n in 0..48_000 {
             let x = (2.0 * PI * hz * n as f32 / 48_000.0).sin() * 0.5;
-            s.push(x, &out);
-            s.push(x, &out);
+            s.push(x, &out, &wave);
+            s.push(x, &out, &wave);
         }
-        std::array::from_fn(|i| f32::from_bits(out[i].load(Ordering::Relaxed)))
+        out.read()
     }
 
     #[test]
@@ -130,16 +158,27 @@ mod tests {
     }
 
     #[test]
+    fn the_waveform_follows_the_signal() {
+        let out = Bars::default();
+        let wave = Wave::default();
+        let mut s = Spectrum::new(48_000, 1);
+        (0..WINDOW).for_each(|n| s.push(if n < WINDOW / 2 { 0.5 } else { -0.5 }, &out, &wave));
+        let w = wave.read();
+        assert_eq!((w[0], w[WAVE - 1]), (0.5, -0.5));
+    }
+
+    #[test]
     fn silence_is_empty_bars() {
         assert!(bars_for(0.0).iter().all(|&v| v == 0.0));
     }
 
     #[test]
     fn silence_after_a_sound_doesnt_ring_down_into_denormals() {
-        let out: Bars = std::array::from_fn(|_| AtomicU32::new(0));
+        let out = Bars::default();
+        let wave = Wave::default();
         let mut s = Spectrum::new(48_000, 1);
-        s.push(1.0, &out);
-        (0..48_000).for_each(|_| s.push(0.0, &out));
+        s.push(1.0, &out, &wave);
+        (0..48_000).for_each(|_| s.push(0.0, &out, &wave));
         assert!(s.bands.iter().all(|b| [b.y1, b.y2].iter().all(|v| *v == 0.0 || v.is_normal())));
     }
 }

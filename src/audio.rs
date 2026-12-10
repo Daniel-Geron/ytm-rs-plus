@@ -138,6 +138,7 @@ pub struct AudioStatus {
     level: AtomicU32,
     /// The visualizer's bars (see `spectrum`), measured only while it's on.
     spectrum: spectrum::Bars,
+    wave: spectrum::Wave,
     spectrum_on: AtomicBool,
     /// How far the output device runs behind the decoder (its buffer), in ms.
     latency_ms: AtomicU32,
@@ -269,7 +270,12 @@ impl AudioStatus {
 
     /// The visualizer's bars, 0..1 each, low to high.
     pub fn spectrum(&self) -> [f32; spectrum::BARS] {
-        std::array::from_fn(|i| f32::from_bits(self.spectrum[i].load(Ordering::Relaxed)))
+        self.spectrum.read()
+    }
+
+    /// The visualizer's waveform: the last ~21 ms, mono, -1..1.
+    pub fn wave(&self) -> [f32; spectrum::WAVE] {
+        self.wave.read()
     }
 
     fn set_position(&self, ms: u64) {
@@ -594,7 +600,7 @@ impl<S: rodio::Source> Iterator for Meter<S> {
         // A song fading out is no longer the one the visuals follow.
         if self.seen_out == 0 && self.status.spectrum_on.load(Ordering::Relaxed) {
             let inner = &self.inner;
-            self.spectrum.get_or_insert_with(|| spectrum::Spectrum::new(inner.sample_rate().get(), inner.channels().get())).push(s, &self.status.spectrum);
+            self.spectrum.get_or_insert_with(|| spectrum::Spectrum::new(inner.sample_rate().get(), inner.channels().get())).push(s, &self.status.spectrum, &self.status.wave);
         }
         self.acc += s * s;
         self.n += 1;

@@ -43,6 +43,7 @@ mod seek_wheel;
 mod shell;
 mod shuffle;
 mod speed_keys;
+mod visualizer;
 mod titlebar;
 mod volume_wheel;
 pub use titlebar::{custom as custom_titlebar, init as init_titlebar, inset as titlebar_inset, set_hwnd as set_titlebar_hwnd};
@@ -831,8 +832,8 @@ pub struct App {
     /// The app's own title bar: the window buttons square along the top right, not in a notch.
     classic_titlebar: bool,
     reactive_bg: bool,
-    /// Bars along the bottom of now playing that move with the music (off unless switched on).
-    visualizer: bool,
+    /// Now playing's visualizer: which style, its variants, and where it draws (off unless picked).
+    vis: visualizer::Vis,
     /// Bright album art is darkened behind now playing and the pages, for the text over it.
     dim_bright: bool,
     /// Whether a mouse wheel's notches glide (#447). Touchpads scroll as before.
@@ -1406,7 +1407,7 @@ impl App {
             glass_on: get("glass_on").is_none_or(|v| v == "1"),
             classic_titlebar: get("classic_titlebar").is_some_and(|v| v == "1"),
             reactive_bg: get("reactive_bg").is_none_or(|v| v == "1"),
-            visualizer: get("visualizer").is_some_and(|v| v == "1"),
+            vis: visualizer::Vis::load(&get),
             dim_bright: get("dim_bright").is_none_or(|v| v == "1"),
             smooth_scroll: get("smooth_scroll").is_none_or(|v| v == "1"),
             rubber_band: get("rubber_band").is_none_or(|v| v == "1"),
@@ -1604,7 +1605,7 @@ impl App {
         jam::dev_hooks(&mut app);
         app.audio.set_normalize(app.normalize);
         app.set_gapless();
-        app.audio.set_spectrum(app.visualizer);
+        app.audio.set_spectrum(app.vis.on());
         app.set_crossfade();
         app.audio.set_crossfade_style(app.crossfade_style);
         app.audio.set_pause_fade(app.pause_fade);
@@ -2892,7 +2893,7 @@ impl eframe::App for App {
         storage.set_string("glass_on", b(self.glass_on));
         storage.set_string("classic_titlebar", b(self.classic_titlebar));
         storage.set_string("reactive_bg", b(self.reactive_bg));
-        storage.set_string("visualizer", b(self.visualizer));
+        self.vis.save(&mut |k, v| storage.set_string(k, v));
         storage.set_string("dim_bright", b(self.dim_bright));
         storage.set_string("smooth_scroll", b(self.smooth_scroll));
         storage.set_string("rubber_band", b(self.rubber_band));

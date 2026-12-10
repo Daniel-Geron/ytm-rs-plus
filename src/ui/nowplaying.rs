@@ -236,27 +236,10 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
     if themed && app.ambient_light && app.shown_video().is_some() {
         paint_glow(app, ui, rect, clip);
     }
-    if app.visualizer && app.playing() && app.shown_video().is_none() {
-        visualizer(app, &painter, rect);
-        // The bars change every ~21 ms: 30 fps, like the animated layer, without drawing
-        // Now playing at the screen's full rate.
-        ctx.request_repaint_after(std::time::Duration::from_millis(33));
-    }
-}
-
-/// Settings › Appearance › Visualizer: a bar per band along the bottom, in the accent
-/// colour, faint enough for the lyrics and art over it.
-fn visualizer(app: &App, painter: &egui::Painter, rect: Rect) {
-    let bars = app.audio.status.spectrum();
-    // On the content's bottom edge: the player bar covers the backdrop below it.
-    let bottom = if app.fullscreen { rect.bottom() } else { rect.bottom() - app.bar_height() };
-    let (gap, max_h) = (4.0, rect.height() * 0.22);
-    let w = (rect.width() - gap * (bars.len() + 1) as f32) / bars.len() as f32;
-    let color = theme::with_alpha(app.accent_color(), 0.35);
-    for (i, v) in bars.iter().enumerate() {
-        let h = (v * max_h).max(2.0);
-        let x = rect.left() + gap + i as f32 * (w + gap);
-        painter.rect_filled(Rect::from_min_max(pos2(x, bottom - h), pos2(x + w, bottom)), w.min(6.0) / 2.0, color);
+    if let Some(k) = super::visualizer::strength(app).filter(|_| !app.vis.on_cover) {
+        // On the content: the player bar covers the backdrop below it.
+        let area = if app.fullscreen { rect } else { rect.with_max_y(rect.bottom() - app.bar_height()) };
+        super::visualizer::paint(app, &painter, area, k);
     }
 }
 
@@ -478,8 +461,14 @@ fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, co
         let fs = !app.fullscreen;
         app.set_fullscreen(ui.ctx(), fs);
     }
+    let vis_btn = (!video_mode).then(|| super::visualizer::button(ui, compact, app.vis.on()));
+    if let Some(b) = &vis_btn {
+        super::visualizer::menu(app, b);
+    }
     ui.add_space(if compact { 2.0 } else { 8.0 });
-    let mut focused = fs_btn.has_focus();
+    // Its picker open keeps them out: they'd take it with them going.
+    let vis_open = vis_btn.as_ref().is_some_and(|b| egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(b)));
+    let mut focused = fs_btn.has_focus() || vis_open || vis_btn.is_some_and(|b| b.has_focus());
     // Clicking the active chip again turns it off, leaving just the artwork. These look
     // the same in every theme.
     // Comments, rightmost of the three (right to left: drawn first), with Settings ›
@@ -1326,6 +1315,10 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
         if let Some([from, to]) = cs.overlay_gradient {
             super::shell::picture_wash(ui.painter(), art, cr, radius, art.y_range(), from, to);
         }
+    }
+    if let Some(k) = super::visualizer::strength(app).filter(|_| app.vis.on_cover) {
+        let painter = ui.painter().clone();
+        super::visualizer::paint(app, &painter, art, k);
     }
     if cs.opacity < 1.0 {
         ui.multiply_opacity(1.0 / cs.opacity.max(0.01));
