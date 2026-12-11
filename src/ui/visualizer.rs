@@ -723,8 +723,8 @@ fn picker(app: &mut App, ui: &mut Ui) {
         ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
         for s in Style::ALL {
             if widgets::default_chip(ui, s.label(), app.vis.style == s).clicked() {
+                // The audio thread follows on the next frame (`sync_spectrum`).
                 app.vis.set_style(s);
-                app.audio.set_spectrum(app.vis.on());
             }
         }
     });
