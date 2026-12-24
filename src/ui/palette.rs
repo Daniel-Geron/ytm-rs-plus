@@ -138,7 +138,7 @@ fn song_acts(t: &Track, logged_in: bool, disliked: bool, file: SongFile) -> Vec<
         out.push((Act::OpenOnYouTube, crate::tr!("widget-open-on-youtube"), widgets::OPENS_OUT));
     }
     if widgets::genius_search_url(t).is_some() {
-        out.push((Act::Genius, crate::tr!("widget-search-lyrics-genius"), icon::SEARCH));
+        out.push((Act::Genius, crate::tr!("widget-search-lyrics-genius"), widgets::OPENS_OUT));
     }
     match file {
         SongFile::None => out.push((Act::Download, crate::tr!("settings-download"), icon::DOWNLOAD)),

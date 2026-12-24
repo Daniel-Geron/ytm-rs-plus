@@ -1999,8 +1999,10 @@ pub(super) fn open_elsewhere(ui: &mut Ui, t: &Track) -> bool {
     {
         ui.ctx().open_url(egui::OpenUrl::new_tab(url));
     }
+    // Both go out to the browser, so both have the arrow: Now playing's in-app Search
+    // lyrics… is often right above, with the magnifier.
     if let Some(url) = &genius
-        && menu_action(ui, Some(icon::SEARCH), crate::tr!("widget-search-lyrics-genius"))
+        && menu_action(ui, None, crate::tr!("widget-search-lyrics-genius"))
     {
         ui.ctx().open_url(egui::OpenUrl::new_tab(url));
     }

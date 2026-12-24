@@ -883,8 +883,9 @@ impl App {
         if full && self.np_open {
             self.toggle_fullscreen(ctx);
         }
-        // A menu or dialog that's open takes this Esc for itself.
-        if esc && !egui::Popup::is_any_open(ctx) && ctx.memory(|m| m.top_modal_layer()).is_none() {
+        // A menu or dialog that's open takes this Esc for itself: Search lyrics too, a
+        // window rather than a modal, which used to close now playing behind it as well.
+        if esc && !covered {
             if self.row_drag.take().is_some() {
                 // Just the drag.
             } else if self.fullscreen {
@@ -1153,6 +1154,7 @@ pub(super) struct BareKeys {
 
 /// Whether something is in front of the player: the palette, a menu or dialog, or the
 /// backup-stream prompt (counted from its first frame, before egui has its modal layer).
+/// The arrows, N, the digits and Esc are for that then, not for the player behind it.
 pub(super) fn player_covered(palette_open: bool, modal_open: bool, backup_prompt_open: bool) -> bool {
     palette_open || modal_open || backup_prompt_open
 }
