@@ -1302,6 +1302,8 @@ struct Output {
     /// Our mixer's output while no device has it; the device's `Bridge` holds it.
     slot: Arc<std::sync::Mutex<Option<MixerSource>>>,
     sink: Option<MixerDeviceSink>,
+    /// The dev hook `null_audio`'s stand-in for `sink`.
+    null: Option<NullSink>,
     /// The network speakers playing, in place of `sink`.
     remote: Option<destination::Stream>,
     /// The network speakers being connected to (`Destination::key`): a sound card playing
@@ -1340,7 +1342,7 @@ impl Output {
     fn new(destination: Destination) -> (Self, bool) {
         // Mix at the device's own format, so the usual case needs no conversion.
         let device = target(card(&destination));
-        let found = device.is_some();
+        let found = device.is_some() || null_audio();
         let config = device.and_then(|d| d.default_output_config().ok());
         let channels = config.as_ref().and_then(|c| std::num::NonZero::new(output_channels(c.channels()))).unwrap_or(std::num::NonZero::new(2).unwrap());
         let rate = config.as_ref().and_then(|c| std::num::NonZero::new(c.sample_rate())).unwrap_or(std::num::NonZero::new(48_000).unwrap());
@@ -1353,6 +1355,7 @@ impl Output {
             mixer,
             slot: Arc::new(std::sync::Mutex::new(Some(source))),
             sink: None,
+            null: None,
             remote: None,
             connecting: None,
             handshake: None,
@@ -1374,13 +1377,14 @@ impl Output {
 
     /// Whether something's taking the mixer's samples, so what's done to a player happens.
     fn pulled(&self) -> bool {
-        self.sink.is_some() || self.remote.is_some()
+        self.sink.is_some() || self.remote.is_some() || self.null.is_some()
     }
 
     /// Lets go of the device or speaker. A handshake still going is forgotten: its session
     /// is dropped when it comes.
     fn close(&mut self) {
         self.sink = None;
+        self.null = None;
         self.remote = None;
         self.connecting = None;
     }
@@ -1456,6 +1460,7 @@ impl Output {
         };
         // The sound card that played meanwhile gives the mixer back.
         self.sink = None;
+        self.null = None;
         // Failing from here, the sound card stands in, and isn't left to try them again
         // (and fail again) at once: `open` would otherwise connect anew.
         let Some(source) = self.take_source() else {
@@ -1529,7 +1534,15 @@ impl Output {
         status.remote_gone();
         let report = self.reporter(tx);
         let Some(device) = target(card(&self.destination)) else {
-            return false;
+            if !null_audio() {
+                return false;
+            }
+            let Some(source) = self.take_source() else { return false };
+            status.latency_ms.store(limiter::LOOKAHEAD_MS, Ordering::Relaxed);
+            status.cast_clock.store(false, Ordering::Relaxed);
+            log::info!("audio: no output device; playing into nothing (YTM_NULL_AUDIO)");
+            self.null = Some(NullSink::start(Bridge::new(source, self.slot.clone(), status, true)));
+            return true;
         };
         let id = device_id(&device);
         // One that plays on is only logged, and not each time: a buffer can come late many
@@ -2067,6 +2080,57 @@ impl Drop for Bridge {
     fn drop(&mut self) {
         if let Some(source) = self.inner.take() {
             *self.slot.lock().unwrap() = Some(source);
+        }
+    }
+}
+
+/// Dev hook: `YTM_NULL_AUDIO` plays into nothing, at the music's own speed, where there's no
+/// sound card (a test VM without one), so the position, lyrics and visualizers move as they
+/// would on speakers.
+fn null_audio() -> bool {
+    std::env::var_os("YTM_NULL_AUDIO").is_some()
+}
+
+/// What stands in for the device under `null_audio`: a thread taking the mixer's samples as
+/// fast as a device would, and throwing them away.
+struct NullSink {
+    stop: Arc<AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl NullSink {
+    fn start(mut bridge: Bridge) -> Self {
+        let stop = Arc::new(AtomicBool::new(false));
+        let quit = stop.clone();
+        let thread = std::thread::Builder::new()
+            .name("null-audio".into())
+            .spawn(move || {
+                let channels = rodio::Source::channels(&bridge).get() as u64;
+                let rate = rodio::Source::sample_rate(&bridge).get() as u64;
+                let began = Instant::now();
+                let mut frames = 0u64;
+                while !quit.load(Ordering::Relaxed) {
+                    let due = began.elapsed().as_micros() as u64 * rate / 1_000_000;
+                    for _ in frames..due {
+                        for _ in 0..channels {
+                            bridge.next();
+                        }
+                    }
+                    frames = frames.max(due);
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                // Dropping the bridge hands the mixer back.
+            })
+            .ok();
+        Self { stop, thread }
+    }
+}
+
+impl Drop for NullSink {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
         }
     }
 }
@@ -3855,7 +3919,7 @@ mod tests {
         use std::num::NonZero;
         let (mixer, source) = rodio::mixer::mixer(NonZero::new(2).unwrap(), NonZero::new(48_000).unwrap());
         // Let go of while paused: nothing pulls the mixer.
-        let output = Output { mixer, slot: Arc::new(std::sync::Mutex::new(Some(source))), sink: None, remote: None, connecting: None, handshake: None, remote_retry: true, notice: None, speaker_level: None, device: None, destination: Destination::default(), lost: Default::default(), checked: Instant::now() };
+        let output = Output { mixer, slot: Arc::new(std::sync::Mutex::new(Some(source))), sink: None, null: None, remote: None, connecting: None, handshake: None, remote_retry: true, notice: None, speaker_level: None, device: None, destination: Destination::default(), lost: Default::default(), checked: Instant::now() };
         let mut player = Player::connect_new(&output.mixer);
         player.set_volume(0.5);
         player.append(rodio::buffer::SamplesBuffer::new(NonZero::new(2).unwrap(), NonZero::new(48_000).unwrap(), vec![0.0; 96_000]));
@@ -3873,7 +3937,7 @@ mod tests {
         use std::num::NonZero;
         let (mixer, source) = rodio::mixer::mixer(NonZero::new(2).unwrap(), NonZero::new(48_000).unwrap());
         // Playing, through a device that stopped pulling before it reported itself gone.
-        let output = Output { mixer, slot: Arc::new(std::sync::Mutex::new(None)), sink: None, remote: None, connecting: None, handshake: None, remote_retry: true, notice: None, speaker_level: None, device: None, destination: Destination::default(), lost: Default::default(), checked: Instant::now() };
+        let output = Output { mixer, slot: Arc::new(std::sync::Mutex::new(None)), sink: None, null: None, remote: None, connecting: None, handshake: None, remote_retry: true, notice: None, speaker_level: None, device: None, destination: Destination::default(), lost: Default::default(), checked: Instant::now() };
         let mut player = Player::connect_new(&output.mixer);
         player.set_volume(0.25);
         player.append(rodio::buffer::SamplesBuffer::new(NonZero::new(2).unwrap(), NonZero::new(48_000).unwrap(), vec![0.5; 96_000]));

@@ -165,8 +165,8 @@ impl App {
                     let to = preferred(self.current_speed(), self.speed_keys.preferred, &mut self.speed_keys.back_to);
                     self.set_speed_from_key(to, now);
                 }
-                // Full-screen video has Z for filling the screen.
-                Key::Z | Key::X if !self.fullscreen => self.skip_by(key == Key::Z, now),
+                // A full-screen video has Z for filling the screen (full-screen lyrics don't).
+                Key::Z | Key::X if !(self.fullscreen && self.video_full && self.shown_video().is_some()) => self.skip_by(key == Key::Z, now),
                 _ => {}
             }
         }

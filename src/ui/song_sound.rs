@@ -362,6 +362,12 @@ impl SongSound {
         self.store.find(&[id.as_str()]).is_some_and(|s| s.tempo.is_none())
     }
 
+    /// The songs' usual speed, whatever plays now (Speed keys' Remember the speed keeps it):
+    /// aside while episodes have theirs in.
+    pub(super) fn songs_speed(&self, live: Sound) -> f32 {
+        if self.episodes { self.away_speed } else { self.usual(live).tempo.speed }
+    }
+
     /// The songs' usual speed, while it waits aside for an episode at the podcast speed.
     pub(super) fn songs_speed_aside(&mut self) -> Option<&mut f32> {
         (self.episodes && self.own.is_none()).then_some(&mut self.away_speed)
@@ -568,6 +574,21 @@ mod tests {
         assert_eq!((p.live, p.usual()), (at_speed(0.8), usual));
         p.play(&[]);
         assert_eq!(p.live, usual, "nothing playing: the usual one");
+    }
+
+    #[test]
+    fn the_songs_speed_is_kept_while_an_episode_plays_at_the_podcast_speed() {
+        let mut p = Player { songs: SongSound { away_speed: 1.5, ..SongSound::default() }, ..Player::default() };
+        p.live = at_speed(1.2);
+        p.play(&["song"]);
+        assert_eq!(p.songs.songs_speed(p.live), 1.2);
+        p.play_episode(&["episode"]);
+        assert_eq!(p.live.tempo.speed, 1.5, "the episode at the podcast speed");
+        assert_eq!(p.songs.songs_speed(p.live), 1.2, "Remember the speed keeps the songs' one");
+        // A song remembered at its own speed doesn't count either.
+        p.songs.store.add(saved("own", at_speed(0.7)));
+        p.play(&["own"]);
+        assert_eq!((p.live.tempo.speed, p.songs.songs_speed(p.live)), (0.7, 1.2));
     }
 
     #[test]

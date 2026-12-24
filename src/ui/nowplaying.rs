@@ -2699,6 +2699,9 @@ fn options_menu(app: &mut App, ui: &mut Ui, track: &crate::model::Track, lyrics:
             sleep_row(app, ui);
             menu_divider(ui);
         }
+        if widgets::open_elsewhere(ui, track) {
+            menu_divider(ui);
+        }
         widgets::song_actions_rest(ui, track, None, None, &mut app.actions);
     });
     open

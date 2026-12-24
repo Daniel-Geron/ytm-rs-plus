@@ -1,7 +1,8 @@
 //! Now playing's visualizers, after the set ThemeSong for YouTube Music offers: the same
 //! looks (Wavy, Bars, Circles, Experimental, Spider-Verse, Disco Ball, Snowfall, Retro
-//! bars), each drawn here from scratch with egui shapes. Picked from Now playing's header
-//! or Settings › Appearance › Visualizer, behind everything or on the cover.
+//! bars), each drawn here from scratch with egui shapes. Picked from the player bar's
+//! visualizer button (in full screen, the header's), with V and Shift+V, or in Settings ›
+//! Appearance › Visualizer, behind everything or on the cover.
 
 use std::f32::consts::TAU;
 

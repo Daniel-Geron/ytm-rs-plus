@@ -3679,7 +3679,8 @@ impl App {
         storage.set_string("tempo", b(self.tempo_on));
         storage.set_string("podcast_speed", self.podcast_speed().to_string());
         storage.set_string("keep_pitch", b(usual.tempo.keep_pitch));
-        self.speed_keys.save(&mut |k, v| storage.set_string(k, v), usual.tempo.speed);
+        // The songs' speed, not an episode's at the podcast speed.
+        self.speed_keys.save(&mut |k, v| storage.set_string(k, v), self.song_sound.songs_speed(self.sound()));
         storage.set_string("reverb_room", usual.tempo.room.key().to_owned());
         storage.set_string("sing_level", self.sing_level.to_string());
         storage.set_string("sing_on", b(crate::sing::on()));

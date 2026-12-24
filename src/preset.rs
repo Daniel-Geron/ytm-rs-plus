@@ -2156,6 +2156,20 @@ pub fn hex(s: &str) -> Option<Color32> {
 
 const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/theme_presets.rs"));
 
+/// ytm-rs-plus: a built-in theme says the app's name where its file says "Aeri" (the app's
+/// own theme is named after it, and both are by it).
+fn app_named(mut p: Preset) -> Preset {
+    let rename = |s: &mut String| {
+        if s == "Aeri" {
+            *s = crate::APP_NAME.to_owned();
+        }
+    };
+    rename(&mut p.name);
+    rename(&mut p.source);
+    p.creators.iter_mut().for_each(rename);
+    p
+}
+
 /// Every built-in theme: the app's own, then Classic.
 pub fn all() -> &'static [Preset] {
     static ALL: OnceLock<Vec<Preset>> = OnceLock::new();
@@ -2163,7 +2177,7 @@ pub fn all() -> &'static [Preset] {
         let mut v: Vec<Preset> = FILES
             .iter()
             .filter_map(|(file, json)| match serde_json::from_str::<Preset>(json) {
-                Ok(p) => Some(p),
+                Ok(p) => Some(app_named(p)),
                 Err(e) => {
                     log::error!("theme {file}: {e}");
                     None
@@ -2755,7 +2769,9 @@ mod tests {
     fn the_apps_own_theme_answers_to_its_old_id() {
         let dir = theme_dir("old-id");
         assert_eq!((DEFAULT_ID, current_id("ytm-rs"), current_id("aeri"), current_id("classic")), ("aeri", "aeri", "aeri", "classic"));
-        assert!(std::ptr::eq(get("ytm-rs"), &all()[0]) && get("ytm-rs").name == "Aeri");
+        assert!(std::ptr::eq(get("ytm-rs"), &all()[0]) && get("ytm-rs").name == crate::APP_NAME);
+        // ytm-rs-plus: both built-ins are by the app, under the name it shows.
+        assert!(all().iter().all(|p| p.creators == [crate::APP_NAME] && p.source == crate::APP_NAME));
         assert!(is_builtin("ytm-rs") && all().iter().all(|p| p.id != "ytm-rs"));
         assert_eq!(install(&dir, &theme_json("ytm-rs", "Mine")).err(), Some(InstallError::BuiltIn));
         assert!(!dir.exists() && !remove(&dir, "ytm-rs"));
@@ -2763,7 +2779,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("ytm-rs.json"), theme_json("ytm-rs", "Mine")).unwrap();
         load_installed(&dir);
-        assert!(!is_installed("ytm-rs") && get("ytm-rs").name == "Aeri");
+        assert!(!is_installed("ytm-rs") && get("ytm-rs").name == crate::APP_NAME);
         // One that only says it's from the app, by its old name, is like any other.
         let mut v: serde_json::Value = serde_json::from_str(&theme_json("test-old-source", "Theirs")).unwrap();
         (v["source"], v["creators"]) = ("ytm-rs".into(), serde_json::json!(["ytm-rs"]));

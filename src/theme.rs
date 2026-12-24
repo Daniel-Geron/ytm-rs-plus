@@ -230,7 +230,7 @@ impl FileTheme {
 pub fn theme_template(accent: Color32) -> String {
     let hex = |c: Color32| egui::ecolor::HexColor::Hex6(c).to_string();
     format!(
-        "# Aeri colours. One \"name = #rrggbb\" on each line.\n\
+        "# {app} colors. One \"name = #rrggbb\" on each line.\n\
          # Save the file and the app follows within a couple of seconds: no restart.\n\
          # Lines starting with # are ignored. Remove the # to use one.\n\
          \n\
@@ -240,7 +240,7 @@ pub fn theme_template(accent: Color32) -> String {
          text-dim = {}\n\
          text-faint = {}\n\
          \n\
-         # With a background, pages are that flat colour instead of the album art.\n\
+         # With a background, pages are that flat color instead of the album art.\n\
          # Surfaces are dialogs and cards; menus are menus and popups.\n\
          # background = {}\n\
          # surface = {}\n\
@@ -252,6 +252,7 @@ pub fn theme_template(accent: Color32) -> String {
         hex(BG),
         hex(Color32::from_rgb(28, 24, 32)),
         hex(Color32::from_rgb(38, 34, 42)),
+        app = crate::APP_NAME,
     )
 }
 

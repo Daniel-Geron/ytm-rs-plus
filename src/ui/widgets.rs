@@ -529,7 +529,15 @@ fn has_namesake(links: &[Link], i: usize) -> bool {
     links.iter().enumerate().any(|(j, l)| j != i && key(l) == name)
 }
 
+/// Not one of the icon font's: the arrow out of the app a menu row without an icon has, for
+/// what opens in the browser (Open on YouTube), as an icon elsewhere too (the command palette).
+pub const OPENS_OUT: char = '↗';
+
 pub fn icon_at(ui: &Ui, center: Pos2, glyph: char, size: f32, color: Color32) {
+    if glyph == OPENS_OUT {
+        ui.painter().text(center, Align2::CENTER_CENTER, "↗", theme::semibold(size + 1.0), color);
+        return;
+    }
     // A theme's own icon for it. Most have none.
     if !crate::preset::active().app.icons.is_empty() && super::vector::name_of(glyph).is_some_and(|name| super::vector::paint(ui, name, center, size * 1.1, color)) {
         return;
@@ -1500,7 +1508,7 @@ pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<Side>,
             }
             if super::actions::shareable(t) {
                 menu_divider(ui);
-                if menu_action(ui, None, crate::tr!("ui-copy-link")) {
+                if menu_action(ui, Some(icon::LINK), crate::tr!("ui-copy-link")) {
                     acts.push(Action::Share(t.clone()));
                 }
             }
@@ -1819,21 +1827,27 @@ pub fn song_menu(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remov
     song_actions(ui, t, album, liked, remove, queued, acts);
 }
 
-/// The song menu's items, for menus that add their own (now playing's options).
-/// The song's video on youtube.com, where its views, likes and comments are.
-fn youtube_url(t: &Track) -> String {
-    format!("https://www.youtube.com/watch?v={}", t.stands_for.as_deref().unwrap_or(&t.id))
+/// The song's video on youtube.com, where its views, likes and comments are. None for an
+/// upload, which is the account's own with no page there, or anything that isn't a video.
+pub(super) fn youtube_url(t: &Track) -> Option<String> {
+    let id = t.stands_for.as_deref().unwrap_or(&t.id);
+    (crate::jam::is_video_id(id) && !crate::ytm::is_upload(t)).then(|| format!("https://www.youtube.com/watch?v={id}"))
 }
 
-/// Genius's search for the song's lyrics: its title and first artist.
-fn genius_search_url(t: &Track) -> String {
+/// Genius's search for the song's lyrics: its title and first artist. None for a podcast
+/// episode, which has no lyrics.
+pub(super) fn genius_search_url(t: &Track) -> Option<String> {
+    if crate::ytm::is_episode(t) || t.title.trim().is_empty() {
+        return None;
+    }
     let q = match t.artists.first() {
         Some(a) => format!("{} {}", t.title, a.name),
         None => t.title.clone(),
     };
-    format!("https://genius.com/search?q={}", url::form_urlencoded::byte_serialize(q.as_bytes()).collect::<String>())
+    Some(format!("https://genius.com/search?q={}", url::form_urlencoded::byte_serialize(q.as_bytes()).collect::<String>()))
 }
 
+/// The song menu's items, for menus that add their own (now playing's options).
 pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<&PlaylistRemove>, queued: Option<usize>, acts: &mut Vec<Action>) {
     if menu_row(ui, Some(icon::HEART), if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, true, liked.then_some(t)) {
         acts.push(Action::Like(t.clone(), !liked));
@@ -1877,16 +1891,10 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
     {
         acts.push(Action::SpeedDial(Target::Song(t.clone()), !pinned));
     }
-    if menu_action(ui, None, crate::tr!("ui-copy-link")) {
+    if menu_action(ui, Some(icon::LINK), crate::tr!("ui-copy-link")) {
         acts.push(Action::Share(Target::Song(t.clone())));
     }
-    // ThemeSong's two: the video on YouTube (views, likes and comments), and the words on Genius.
-    if menu_action(ui, None, crate::tr!("widget-open-on-youtube")) {
-        ui.ctx().open_url(egui::OpenUrl::new_tab(youtube_url(t)));
-    }
-    if menu_action(ui, Some(icon::SEARCH), crate::tr!("widget-search-lyrics-genius")) {
-        ui.ctx().open_url(egui::OpenUrl::new_tab(genius_search_url(t)));
-    }
+    open_elsewhere(ui, t);
     match crate::downloads::file_for(t) {
         Some(path) => {
             if menu_action(ui, Some(icon::FOLDER_OPEN), crate::tr!("widget-show-in-folder")) {
@@ -1979,6 +1987,24 @@ pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Act
 /// Neither, and the menu has no Go to album.
 pub(super) fn go_to_album(t: &Track, card: Option<&str>) -> Option<String> {
     t.album.as_ref().and_then(|a| a.id.clone()).or_else(|| card.map(str::to_owned))
+}
+
+/// ThemeSong's two: the video on YouTube (views, likes and comments), and the words on
+/// Genius, where the song has them; in the song menu and Now playing's options. Whether
+/// either showed.
+pub(super) fn open_elsewhere(ui: &mut Ui, t: &Track) -> bool {
+    let (youtube, genius) = (youtube_url(t), genius_search_url(t));
+    if let Some(url) = &youtube
+        && menu_action(ui, None, crate::tr!("widget-open-on-youtube"))
+    {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+    }
+    if let Some(url) = &genius
+        && menu_action(ui, Some(icon::SEARCH), crate::tr!("widget-search-lyrics-genius"))
+    {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+    }
+    youtube.is_some() || genius.is_some()
 }
 
 /// The rest of [`song_actions`], past its first five: play next, queue, radio, and to

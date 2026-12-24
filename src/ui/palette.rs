@@ -65,6 +65,8 @@ enum Act {
     Jam,
     NewPlaylist,
     Recognize,
+    /// The next visualizer style (V).
+    Visualizer,
     // The playing song's, as its menu has them: for whatever plays when it runs.
     AddToPlaylist,
     /// Or Remove dislike.
@@ -72,6 +74,9 @@ enum Act {
     Artist,
     Album,
     CopyLink,
+    /// The song's video on youtube.com, and Genius's search for its lyrics.
+    OpenOnYouTube,
+    Genius,
     SongInfo,
     /// Or delete the download.
     Download,
@@ -83,7 +88,19 @@ impl Act {
     fn changes_things(self) -> bool {
         !matches!(
             self,
-            Self::Lyrics | Self::Queue | Self::Mini | Self::FullScreen | Self::NewPlaylist | Self::AddToPlaylist | Self::Artist | Self::Album | Self::CopyLink | Self::SongInfo
+            Self::Lyrics
+                | Self::Queue
+                | Self::Mini
+                | Self::FullScreen
+                | Self::NewPlaylist
+                | Self::Visualizer
+                | Self::AddToPlaylist
+                | Self::Artist
+                | Self::Album
+                | Self::CopyLink
+                | Self::OpenOnYouTube
+                | Self::Genius
+                | Self::SongInfo
         )
     }
 }
@@ -117,6 +134,12 @@ fn song_acts(t: &Track, logged_in: bool, disliked: bool, file: SongFile) -> Vec<
         out.push((Act::AddToPlaylist, crate::tr!("ui-add-playlist"), icon::LIST_PLUS));
     }
     out.push((Act::CopyLink, crate::tr!("ui-copy-link"), icon::LINK));
+    if widgets::youtube_url(t).is_some() {
+        out.push((Act::OpenOnYouTube, crate::tr!("widget-open-on-youtube"), widgets::OPENS_OUT));
+    }
+    if widgets::genius_search_url(t).is_some() {
+        out.push((Act::Genius, crate::tr!("widget-search-lyrics-genius"), icon::SEARCH));
+    }
     match file {
         SongFile::None => out.push((Act::Download, crate::tr!("settings-download"), icon::DOWNLOAD)),
         SongFile::Own => out.push((Act::Download, crate::tr!("widget-delete-download"), icon::TRASH_2)),
@@ -194,9 +217,9 @@ struct Entry {
 /// Settings' categories and sections, by their titles. One named as its category opens
 /// that; any other is looked for with Settings' own search.
 /// As Settings titles them, in this run's language: a search for one finds it there.
-fn sections() -> [(&'static str, SettingsTab); 36] {
+fn sections() -> [(&'static str, SettingsTab); 38] {
     use SettingsTab::*;
-    let mut all = [("", General); 36];
+    let mut all = [("", General); 38];
     // Each category as itself, then the sections that aren't named as theirs.
     for (slot, tab) in all.iter_mut().zip(SettingsTab::ALL) {
         *slot = (tab.label(), tab);
@@ -207,10 +230,12 @@ fn sections() -> [(&'static str, SettingsTab); 36] {
         (tr!("settings-background"), Appearance),
         (tr!("settings-section-motion"), Appearance),
         (tr!("settings-app-icon"), Appearance),
+        (tr!("settings-visualizer"), Appearance),
         ("Discord", Connections),
         (tr!("settings-section-between-songs"), Playback),
         (tr!("settings-section-translation"), Lyrics),
         (tr!("settings-playback-speed"), Playback),
+        (tr!("settings-speed-keys"), Playback),
         (tr!("settings-lyrics-timing"), Lyrics),
         (tr!("settings-lyrics-sources"), Lyrics),
         (tr!("settings-content"), Content),
@@ -307,6 +332,7 @@ fn entries(app: &App) -> Vec<Entry> {
         add(Group::Actions, act(Act::Lyrics), crate::tr!("settings-lyrics-and-now-playing"), "L", icon::MIC_VOCAL);
         let (label, glyph) = if app.fullscreen { (crate::tr!("player-exit-full-screen"), icon::SHRINK) } else { (crate::tr!("player-full-screen"), icon::EXPAND) };
         add(Group::Actions, act(Act::FullScreen), label, "F", glyph);
+        add(Group::Actions, act(Act::Visualizer), crate::tr!("palette-next-visualizer"), "V", icon::SPARKLES);
         // What's heard, as the player bar's song menu has it: a song version standing in
         // for a music video.
         if let Some(t) = app.playing_track() {
@@ -773,6 +799,15 @@ fn run_command(app: &mut App, ctx: &egui::Context, cmd: Command) {
             }
             Act::NewPlaylist => app.actions.push(Action::NewPlaylist(Vec::new())),
             Act::Recognize => super::recognize::start(app),
+            Act::Visualizer => app.step_visualizer(true, ctx.input(|i| i.time)),
+            // Pages in the browser, for the song playing now.
+            Act::OpenOnYouTube | Act::Genius => {
+                let Some(t) = app.playing_track() else { return };
+                let url = if a == Act::OpenOnYouTube { widgets::youtube_url(t) } else { widgets::genius_search_url(t) };
+                if let Some(url) = url {
+                    ctx.open_url(egui::OpenUrl::new_tab(url));
+                }
+            }
             Act::AddToPlaylist | Act::Dislike | Act::Artist | Act::Album | Act::CopyLink | Act::SongInfo | Act::Download | Act::Radio => {
                 // The song playing now: another may have started since the palette opened.
                 let Some(t) = app.playing_track().cloned() else { return };
@@ -1002,7 +1037,7 @@ mod tests {
     fn a_song_with_everything_has_every_action_in_its_menus_order() {
         let t = song("dQw4w9WgXcQ", Some("MPREb_album"), Some("UCartist"));
         use Act::*;
-        assert_eq!(acts(&t, true, false, SongFile::None), [Dislike, AddToPlaylist, CopyLink, Download, Radio, Album, Artist, SongInfo]);
+        assert_eq!(acts(&t, true, false, SongFile::None), [Dislike, AddToPlaylist, CopyLink, OpenOnYouTube, Genius, Download, Radio, Album, Artist, SongInfo]);
     }
 
     #[test]
@@ -1068,6 +1103,25 @@ mod tests {
     }
 
     #[test]
+    fn youtube_and_genius_only_where_they_have_a_page() {
+        let link = |name: &str, id: &str| crate::model::Link { name: name.into(), id: Some(id.into()) };
+        let mut upload = song("pQlgsq6hpWE", None, None);
+        upload.artists = vec![link("Kaede", "FEmusic_library_privately_owned_artist_detaila_po_x")];
+        let listed = acts(&upload, true, false, SongFile::None);
+        assert!(!listed.contains(&Act::OpenOnYouTube) && listed.contains(&Act::Genius), "{listed:?}");
+        let mut episode = song("M77cW_SUPm4", None, None);
+        episode.artists = vec![link("A show", "MPSPPLxyz")];
+        let listed = acts(&episode, true, false, SongFile::None);
+        assert!(listed.contains(&Act::OpenOnYouTube) && !listed.contains(&Act::Genius), "{listed:?}");
+        // Neither is something to play or save: run elsewhere, as a page in the browser.
+        let t = song("dQw4w9WgXcQ", None, None);
+        assert_eq!(widgets::youtube_url(&t).as_deref(), Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assert_eq!(widgets::genius_search_url(&t).as_deref(), Some("https://genius.com/search?q=Song+Feat."));
+        assert!(song_action(Act::OpenOnYouTube, t.clone(), true, false, SongFile::None).is_none());
+        assert!(song_action(Act::Genius, t, true, false, SongFile::None).is_none());
+    }
+
+    #[test]
     fn the_rest_do_what_their_menu_items_do() {
         let t = song("dQw4w9WgXcQ", None, None);
         let run = |act| song_action(act, t.clone(), true, false, SongFile::None);
@@ -1085,7 +1139,7 @@ mod tests {
         for a in [Act::Dislike, Act::Download, Act::Radio] {
             assert!(a.changes_things());
         }
-        for a in [Act::AddToPlaylist, Act::Artist, Act::Album, Act::CopyLink, Act::SongInfo] {
+        for a in [Act::AddToPlaylist, Act::Artist, Act::Album, Act::CopyLink, Act::SongInfo, Act::OpenOnYouTube, Act::Genius, Act::Visualizer] {
             assert!(!a.changes_things());
         }
         let list = || {

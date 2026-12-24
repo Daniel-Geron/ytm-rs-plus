@@ -16,9 +16,10 @@ fn main() {
         }
         winresource::WindowsResource::new()
             .set_icon("assets/icon/icon.ico")
-            // Windows shows these as the program's name. Unset, they're the package's.
-            .set("ProductName", "Aeri")
-            .set("FileDescription", "Aeri")
+            // Windows shows these as the program's name (Task Manager, the volume mixer, a
+            // taskbar pin). Unset, they're the package's. The fork's name: `APP_NAME` in main.rs.
+            .set("ProductName", "YouTube Music")
+            .set("FileDescription", "YouTube Music")
             .set_manifest(MANIFEST)
             .compile()
             .expect("failed to embed Windows icon");

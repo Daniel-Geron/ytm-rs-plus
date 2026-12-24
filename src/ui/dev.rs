@@ -134,7 +134,7 @@ pub(super) fn dev_screenshot(ctx: &egui::Context, now: f64) {
 
 /// Dev hook: `YTM_SCRIPT="<secs>:<step>;…"` drives a test window that has no mouse or
 /// keyboard, with seconds from the first frame. Steps: `m:x,y` moves the pointer, `c:x,y`
-/// clicks, `d:x,y` and `u:x,y` press and let go there (a drag, with moves between), `md:x,y` and `mu:x,y` the same with the middle button, `r:w,h` resizes, `t:text` types, `k:esc` presses Esc (`k:f` F, `k:enter` Enter, `k:ArrowLeft` ←, and so on), `a:1` holds Alt down until `a:0`, `w:n` scrolls n lines (down), `f:n` flicks a touchpad n pixels (down) over 0.1 s, as Wayland sends it, `s:name` saves `<YTM_SCRIPT_DIR>/name.png`, `q` quits.
+/// clicks, `rc:x,y` right-clicks, `d:x,y` and `u:x,y` press and let go there (a drag, with moves between), `md:x,y` and `mu:x,y` the same with the middle button, `r:w,h` resizes, `t:text` types, `k:esc` presses Esc (`k:f` F, `k:enter` Enter, `k:ArrowLeft` ←, and so on; `k:ctrl+k` and `k:shift+v` with those held), `a:1` holds Alt down until `a:0`, `w:n` scrolls n lines (down), `f:n` flicks a touchpad n pixels (down) over 0.1 s, as Wayland sends it, `s:name` saves `<YTM_SCRIPT_DIR>/name.png`, `q` quits.
 pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
     use std::sync::OnceLock;
     use std::time::Instant;
@@ -143,7 +143,7 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
         Press(egui::Pos2, egui::PointerButton, bool),
         Resize(egui::Pos2),
         Text(&'static str),
-        Key(egui::Key),
+        Key(egui::Key, egui::Modifiers),
         Alt(bool),
         Wheel(f32),
         Swipe(egui::TouchPhase, f32),
@@ -155,6 +155,8 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
     static STEPS: OnceLock<Vec<(f64, Step)>> = OnceLock::new();
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     static ALT: AtomicBool = AtomicBool::new(false);
+    // A key's modifiers to let go of (`k:ctrl+k`), the frame after.
+    static RELEASE: AtomicBool = AtomicBool::new(false);
     let steps = STEPS.get_or_init(|| {
         let point = |v: &str| v.split_once(',').and_then(|(x, y)| Some(egui::pos2(x.parse().ok()?, y.parse().ok()?)));
         let button = |kind: &str| if kind.starts_with('m') { egui::PointerButton::Middle } else { egui::PointerButton::Primary };
@@ -166,12 +168,13 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
             match (kind, point(value)) {
                 ("m", Some(p)) => steps.push((at, Step::Move(p))),
                 ("c", Some(p)) => steps.extend([(at, Step::Move(p)), (at + 0.2, Step::Press(p, egui::PointerButton::Primary, true)), (at + 0.3, Step::Press(p, egui::PointerButton::Primary, false))]),
+                ("rc", Some(p)) => steps.extend([(at, Step::Move(p)), (at + 0.2, Step::Press(p, egui::PointerButton::Secondary, true)), (at + 0.3, Step::Press(p, egui::PointerButton::Secondary, false))]),
                 // Press and let go as two steps, with moves between them: a drag.
                 ("d" | "md", Some(p)) => steps.extend([(at, Step::Move(p)), (at, Step::Press(p, button(kind), true))]),
                 ("u" | "mu", Some(p)) => steps.extend([(at, Step::Move(p)), (at, Step::Press(p, button(kind), false))]),
                 ("r", Some(p)) => steps.push((at, Step::Resize(p))),
                 ("t", _) => steps.push((at, Step::Text(value))),
-                ("k", _) if let Some(key) = script_key(value) => steps.push((at, Step::Key(key))),
+                ("k", _) if let Some((key, modifiers)) = script_chord(value) => steps.push((at, Step::Key(key, modifiers))),
                 ("a", _) => steps.push((at, Step::Alt(value == "1"))),
                 ("w", _) if value.parse::<f32>().is_ok() => steps.push((at, Step::Wheel(value.parse().unwrap_or(0.0)))),
                 ("f", _) if value.parse::<f32>().is_ok() => {
@@ -190,6 +193,9 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
         steps
     });
     let now = START.get_or_init(Instant::now).elapsed().as_secs_f64();
+    if RELEASE.swap(false, Ordering::Relaxed) {
+        raw.events.push(egui::Event::ModifiersChanged(if ALT.load(Ordering::Relaxed) { egui::Modifiers::ALT } else { egui::Modifiers::NONE }));
+    }
     let mut next = NEXT.load(Ordering::Relaxed);
     while let Some((_, step)) = steps.get(next).filter(|(at, _)| *at <= now) {
         next += 1;
@@ -201,9 +207,15 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
             // Positive scrolls down, in lines.
             Step::Wheel(n) => raw.events.push(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Line, delta: egui::vec2(0.0, -*n), phase: egui::TouchPhase::Move, modifiers: egui::Modifiers::NONE, source: egui::MouseWheelSource::Wheel }),
             Step::Swipe(phase, n) => raw.events.push(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -*n), phase: *phase, modifiers: egui::Modifiers::NONE, source: egui::MouseWheelSource::Unknown }),
-            Step::Key(key) => {
+            Step::Key(key, modifiers) => {
+                // Held for this frame, for the shortcuts that look at what's held, and let go
+                // of on the next.
+                if !modifiers.is_none() {
+                    raw.events.push(egui::Event::ModifiersChanged(*modifiers));
+                    RELEASE.store(true, Ordering::Relaxed);
+                }
                 for pressed in [true, false] {
-                    raw.events.push(egui::Event::Key { key: *key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE });
+                    raw.events.push(egui::Event::Key { key: *key, physical_key: None, pressed, repeat: false, modifiers: *modifiers });
                 }
             }
             Step::Alt(down) => {
@@ -248,6 +260,30 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
 /// `YTM_SCRIPT`'s `s:<name>`, as a file: `.png` added unless it's there already (#362).
 fn shot_file(name: &str) -> String {
     if name.ends_with(".png") { name.to_owned() } else { format!("{name}.png") }
+}
+
+/// `YTM_SCRIPT`'s `k:<key>` with what's held: `ctrl+k`, `shift+v`, `alt+ArrowLeft`.
+fn script_chord(chord: &str) -> Option<(egui::Key, egui::Modifiers)> {
+    let mut parts: Vec<&str> = chord.split('+').collect();
+    // "k:plus" names the + key; a bare "+" is it too.
+    let name = match parts.pop()? {
+        "" => "Plus",
+        name => name,
+    };
+    let mut modifiers = egui::Modifiers::NONE;
+    for held in parts.iter().filter(|p| !p.is_empty()) {
+        modifiers |= match held.to_ascii_lowercase().as_str() {
+            // As a real Ctrl comes: Command too, off macOS.
+            "ctrl" if cfg!(target_os = "macos") => egui::Modifiers::CTRL,
+            "ctrl" => egui::Modifiers::CTRL | egui::Modifiers::COMMAND,
+            "shift" => egui::Modifiers::SHIFT,
+            "alt" => egui::Modifiers::ALT,
+            "cmd" if cfg!(target_os = "macos") => egui::Modifiers::MAC_CMD | egui::Modifiers::COMMAND,
+            "cmd" => egui::Modifiers::COMMAND,
+            _ => return None,
+        };
+    }
+    Some((script_key(name)?, modifiers))
 }
 
 /// `YTM_SCRIPT`'s `k:<key>`: a key by egui's name for it, the first letter in either case.
@@ -350,7 +386,7 @@ fn process_memory() -> String {
 
 #[cfg(test)]
 mod script_key_tests {
-    use super::script_key;
+    use super::{script_chord, script_key};
     use egui::Key;
 
     #[test]
@@ -364,6 +400,11 @@ mod script_key_tests {
         assert_eq!(script_key("ArrowLeft"), Some(Key::ArrowLeft));
         assert_eq!(script_key("F11"), Some(Key::F11));
         assert_eq!(script_key("nope"), None);
+        assert_eq!(script_chord("v"), Some((Key::V, egui::Modifiers::NONE)));
+        assert_eq!(script_chord("shift+v"), Some((Key::V, egui::Modifiers::SHIFT)));
+        assert_eq!(script_chord("ctrl+k").map(|(k, m)| (k, m.ctrl)), Some((Key::K, true)));
+        assert_eq!(script_chord("+"), Some((Key::Plus, egui::Modifiers::NONE)));
+        assert_eq!(script_chord("hyper+v"), None);
         assert_eq!(script_key(""), None);
     }
 }
