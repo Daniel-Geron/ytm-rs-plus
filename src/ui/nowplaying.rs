@@ -518,6 +518,7 @@ fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, co
         }
         let vis_btn = (!video_mode).then(|| super::visualizer::button(ui, compact, app.vis.on()));
         if let Some(b) = &vis_btn {
+            app.button_wheel.button(b.rect, super::button_wheel::Target::Visualizer);
             super::visualizer::menu(app, b, false);
         }
         ui.add_space(if compact { 2.0 } else { 8.0 });

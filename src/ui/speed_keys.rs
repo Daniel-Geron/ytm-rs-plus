@@ -4,7 +4,7 @@
 //! the window for a moment as it changes. A wheel over the player bar's speed button
 //! moves it too.
 
-use egui::{Align2, Event, Key, MouseWheelUnit, pos2, vec2};
+use egui::{Align2, Event, Key, pos2, vec2};
 
 use super::{Action, App};
 use crate::audio::tempo::{MAX_SPEED, MIN_SPEED};
@@ -30,8 +30,6 @@ pub(super) struct State {
     back_to: Option<f32>,
     /// What shows over the window, and since when.
     flash: Option<(String, f64)>,
-    /// Touchpad scrolling over the speed button, adding up to a step.
-    wheel: f32,
 }
 
 impl State {
@@ -46,7 +44,6 @@ impl State {
             show: get("speed_show").is_none_or(|v| v == "1"),
             back_to: None,
             flash: None,
-            wheel: 0.0,
         }
     }
 
@@ -116,38 +113,31 @@ impl App {
     /// Nudges the speed a step up or down (the wheel over the speed button).
     pub(super) fn nudge_speed(&mut self, up: bool, now: f64) {
         let step = self.speed_keys.step;
-        self.set_speed_from_key(self.speed + if up { step } else { -step }, now);
+        self.set_speed_from_key(self.current_speed() + if up { step } else { -step }, now);
     }
 
-    /// The wheel over the speed button: a notch is a step; a touchpad's scroll adds up to one.
-    pub(super) fn speed_wheel(&mut self, ctx: &egui::Context, now: f64) {
-        let deltas: Vec<(f32, bool)> = ctx.input(|i| {
-            i.events
-                .iter()
-                .filter_map(|e| match e {
-                    Event::MouseWheel { unit, delta, modifiers, .. } if !modifiers.any() => Some((delta.y, *unit == MouseWheelUnit::Line || *unit == MouseWheelUnit::Page)),
-                    _ => None,
-                })
-                .collect()
-        });
-        for (dy, notch) in deltas {
-            if notch {
-                if dy != 0.0 {
-                    self.nudge_speed(dy > 0.0, now);
-                }
-                continue;
-            }
-            self.speed_keys.wheel += dy;
-            while self.speed_keys.wheel.abs() >= 50.0 {
-                let up = self.speed_keys.wheel > 0.0;
-                self.speed_keys.wheel -= 50f32.copysign(self.speed_keys.wheel);
-                self.nudge_speed(up, now);
-            }
-        }
+    /// V and Shift+V, and the wheel over the visualizer button: the next visualizer style, or
+    /// the one before, its name shown for a moment.
+    pub(super) fn step_visualizer(&mut self, forward: bool, now: f64) {
+        // The audio thread follows on the next frame (`sync_spectrum`).
+        self.vis.step_style(forward);
+        self.speed_keys.flash = Some((self.vis.name(), now));
     }
 
     /// The keys, when nothing else has the keyboard (no text box, menu or dialog).
     pub(super) fn speed_keys(&mut self, ctx: &egui::Context, now: f64) {
+        let vis: Vec<bool> = ctx.input(|i| {
+            i.events
+                .iter()
+                .filter_map(|e| match e {
+                    Event::Key { key: Key::V, pressed: true, repeat: false, modifiers, .. } if modifiers.is_none() || modifiers.matches_exact(egui::Modifiers::SHIFT) => Some(!modifiers.shift),
+                    _ => None,
+                })
+                .collect()
+        });
+        for forward in vis {
+            self.step_visualizer(forward, now);
+        }
         if !self.speed_keys.on {
             return;
         }
@@ -164,8 +154,9 @@ impl App {
         for (key, repeat) in presses {
             let step = self.speed_keys.step;
             match key {
-                Key::S => self.set_speed_from_key(self.speed - step, now),
-                Key::D => self.set_speed_from_key(self.speed + step, now),
+                // From the speed heard: with the speed button off, that's 1×, not the one set aside.
+                Key::S => self.set_speed_from_key(self.current_speed() - step, now),
+                Key::D => self.set_speed_from_key(self.current_speed() + step, now),
                 Key::R if !repeat => {
                     let to = reset(self.current_speed(), &mut self.speed_keys.back_to);
                     self.set_speed_from_key(to, now);

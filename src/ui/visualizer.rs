@@ -163,6 +163,22 @@ impl Vis {
         }
     }
 
+    /// The next style along (or the one before), round to Off and on: V, Shift+V and the
+    /// wheel over the visualizer button.
+    pub(super) fn step_style(&mut self, forward: bool) {
+        let n = Style::ALL.len();
+        let i = Self::index(self.style);
+        self.set_style(Style::ALL[if forward { (i + 1) % n } else { (i + n - 1) % n }]);
+    }
+
+    /// The style's name, with its variant's when it has them: "Bars · Rainbow".
+    pub(super) fn name(&self) -> String {
+        match self.style.variants().get(self.variant()) {
+            Some(v) => format!("{} · {v}", self.style.label()),
+            None => self.style.label().to_owned(),
+        }
+    }
+
     fn set_variant(&mut self, v: usize) {
         self.variant[Self::index(self.style)] = v as u8;
         (self.balls, self.motes) = (Vec::new(), Vec::new());
@@ -758,7 +774,7 @@ fn picker(app: &mut App, ui: &mut Ui) {
 
 /// Settings › Appearance › Visualizer's control: the same picker, in a dropdown.
 pub(super) fn settings_control(app: &mut App, ui: &mut Ui) {
-    let btn = super::pages::dropdown_button(ui, app.vis.style.label(), 170.0, crate::tr!("settings-visualizer"));
+    let btn = super::pages::dropdown_button(ui, &app.vis.name(), 210.0, crate::tr!("settings-visualizer"));
     menu(app, &btn, false);
 }
 
@@ -805,6 +821,31 @@ mod tests {
         assert_eq!((back.style, back.variant(), back.on_cover), (Style::Circles, 3, true));
         saved.insert("visualizer_on_cover".into(), "0".into());
         assert!(!Vis::load(&|k| saved.get(k).cloned()).on_cover);
+    }
+
+    #[test]
+    fn v_goes_round_every_style_and_back() {
+        let mut v = Vis::load(&|_| None);
+        assert_eq!(v.style, Style::Off);
+        v.step_style(true);
+        assert_eq!(v.style, Style::Classic);
+        v.step_style(false);
+        v.step_style(false);
+        assert_eq!(v.style, Style::RetroBars);
+        for _ in 0..Style::ALL.len() {
+            v.step_style(true);
+        }
+        assert_eq!(v.style, Style::RetroBars);
+    }
+
+    #[test]
+    fn a_style_with_variants_is_named_with_its_variant() {
+        let mut v = Vis::load(&|_| None);
+        v.set_style(Style::Wavy);
+        assert_eq!(v.name(), Style::Wavy.label());
+        v.set_style(Style::Bars);
+        v.set_variant(1);
+        assert_eq!(v.name(), format!("{} · {}", Style::Bars.label(), Style::Bars.variants()[1]));
     }
 
     #[test]

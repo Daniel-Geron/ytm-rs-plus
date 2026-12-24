@@ -736,6 +736,7 @@ settings-shortcut-speed = Slower / faster
 settings-shortcut-speed-reset = Speed back to 1×, or back to where it was
 settings-shortcut-speed-preferred = Preferred speed, or back to where it was
 settings-shortcut-skip = Back / forward by Skip (Speed keys)
+settings-shortcut-visualizer = Next visualizer (Shift+V: the one before). The wheel over the visualizer button too
 settings-shortcut-command-palette = Command palette: pages, settings, playlists and actions
 settings-shortcut-open-settings = Open Settings
 settings-shortcut-toggle-window = Show or hide the window

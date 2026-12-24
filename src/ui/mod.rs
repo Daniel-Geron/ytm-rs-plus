@@ -8,6 +8,7 @@ mod account;
 mod actions;
 mod arrive;
 mod autoscroll;
+mod button_wheel;
 mod bar_swipe;
 mod collections;
 mod colorpick;
@@ -998,6 +999,7 @@ pub struct App {
     reactive_bg: bool,
     /// Now playing's visualizer: which style, its variants, and where it draws (off unless picked).
     vis: visualizer::Vis,
+    button_wheel: button_wheel::ButtonWheel,
     /// Whether spectrum DSP is currently useful on a visible, playing surface.
     spectrum_running: bool,
     /// Last visualizer preference seen by the visibility sync, including settings changes.
@@ -1775,6 +1777,7 @@ impl App {
             classic_titlebar: get("classic_titlebar").is_some_and(|v| v == "1"),
             reactive_bg: get("reactive_bg").is_none_or(|v| v == "1"),
             vis: visualizer::Vis::load(&get),
+            button_wheel: button_wheel::ButtonWheel::default(),
             spectrum_running: false,
             // Unlike any setting, so the first sync tells the audio thread either way.
             spectrum_setting: false,
@@ -3398,6 +3401,7 @@ impl eframe::App for App {
         // bar seeks, rather than scrolls. Not while autoscroll is on, which drops the wheel.
         let bars = std::mem::take(&mut self.seek_wheel.drawn);
         if !self.autoscroll.active() {
+            self.button_wheel_input(ctx, &mut raw.events, raw.time.unwrap_or(0.0));
             self.volume_by_wheel(ctx, &mut raw.events, raw.time.unwrap_or(0.0), &bars);
             self.seek_by_wheel(ctx, &mut raw.events, raw.time.unwrap_or(0.0));
         }

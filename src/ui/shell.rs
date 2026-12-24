@@ -1946,8 +1946,8 @@ fn tempo_button(app: &mut App, ui: &mut Ui, r: Rect, size: f32, rest: f32, accen
         })
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     // The wheel over it moves the speed a step a notch.
-    if resp.hovered() && !jam {
-        app.speed_wheel(ui.ctx(), ui.input(|i| i.time));
+    if !jam {
+        app.button_wheel.button(r, super::button_wheel::Target::Speed);
     }
     let changed = !jam && app.tempo_changed();
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
@@ -2937,6 +2937,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
             let on = app.vis.on();
             let resp = right_btn(ui, ' ', crate::tr!("settings-visualizer"), on);
             super::visualizer::glyph(ui, &resp, size, on);
+            app.button_wheel.button(resp.rect, super::button_wheel::Target::Visualizer);
             super::visualizer::menu(app, &resp, true);
         }
     }
