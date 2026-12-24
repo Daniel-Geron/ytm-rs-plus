@@ -87,7 +87,8 @@ pub enum Req {
     /// Upload audio files to the account's library.
     Upload(Vec<PathBuf>),
     /// Save a song's audio to the downloads folder. `for_video`: the music video it's the
-    /// song version of, which then plays it from the file (offline too).
+    /// song version of, which then plays it from the file (offline too). A music video
+    /// asked for without it saves its song version instead, when it has one.
     Download { track: Track, for_video: Option<String> },
     /// Download the songs of an album or playlist (`target`; fetched whole when `tracks`
     /// is `None`) or of a selection (`target` `None`). Songs already downloaded are
@@ -2146,7 +2147,16 @@ impl Backend {
                         false => Resp::KeptDeleted(deleted.into_iter().map(|(id, _)| id).collect()),
                     }
                 }
-                Req::Download { track: t, for_video } => {
+                Req::Download { track, for_video } => {
+                    // A music video not playing as its song saves its song version, or its
+                    // own sound when it has none, as a download of its playlist does.
+                    let (t, for_video) = match for_video {
+                        None if track.music_video => match self.find_song_version(&track.id, Some(&track), PREFETCH_SONG_WAIT).await.map_err(|e| e.context("its song version"))? {
+                            Some(song) => (song, Some(track.id.clone())),
+                            None => (track, None),
+                        },
+                        for_video => (track, for_video),
+                    };
                     let (path, _) = self.download(&t, for_video.clone(), false, None, &|| false).await?;
                     // The listener's from now on, even if a playlist kept downloaded had it
                     // already or is downloading it now.

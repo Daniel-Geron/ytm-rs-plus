@@ -338,7 +338,7 @@ fn session_setup(local: IpAddr, uuid: &str, clock_id: i64) -> Dictionary {
         ("senderSupportsRelay", Value::Boolean(false)),
         ("statsCollectionEnabled", Value::Boolean(false)),
         ("model", Value::String("Aeri".into())),
-        ("name", Value::String("Aeri".into())),
+        ("name", Value::String(crate::APP_NAME.into())),
         ("osName", Value::String(std::env::consts::OS.into())),
         ("osVersion", Value::String(env!("CARGO_PKG_VERSION").into())),
         ("osBuildVersion", Value::String("1".into())),

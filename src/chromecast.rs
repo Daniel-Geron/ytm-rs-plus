@@ -486,7 +486,7 @@ impl Session {
                 "contentId": url,
                 "contentType": "audio/wav",
                 "streamType": "LIVE",
-                "metadata": { "metadataType": 0, "title": "Aeri" },
+                "metadata": { "metadataType": 0, "title": crate::APP_NAME },
             },
         });
         let transport = self.transport.clone();
