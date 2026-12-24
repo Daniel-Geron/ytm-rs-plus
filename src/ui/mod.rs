@@ -1693,7 +1693,7 @@ impl App {
             disable_rtss,
             app_icon,
             tray: None,
-            window_title: "Aeri".to_owned(),
+            window_title: crate::APP_NAME.to_owned(),
             song_notifications: get("song_notifications").is_some_and(|v| v == "1"),
             media_controls: get("media_controls").is_none_or(|v| v == "1"),
             notifier: None,

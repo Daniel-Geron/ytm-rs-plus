@@ -174,7 +174,7 @@ fn main() -> eframe::Result {
     let background = std::env::var_os("YTM_BACKGROUND").is_some();
     ui::init_titlebar(&data_dir());
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("Aeri")
+        .with_title(APP_NAME)
         .with_app_id("ytm-rs")
         .with_inner_size(DEFAULT_SIZE)
         .with_min_inner_size(MIN_SIZE)
@@ -661,6 +661,10 @@ fn settle_window_system() {
     }
     let _ = WAYLAND.set((wayland, wayland && !x11));
 }
+
+/// The name the app shows for itself: the window, taskbar, tray and media controls.
+/// ytm-rs-plus keeps "YouTube Music" where the original says "Aeri".
+pub const APP_NAME: &str = "YouTube Music";
 
 pub fn data_dir() -> std::path::PathBuf {
     if let Some(d) = std::env::var_os("YTM_DATA_DIR") {
