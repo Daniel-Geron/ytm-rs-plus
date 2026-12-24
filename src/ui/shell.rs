@@ -724,7 +724,12 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         ui.add_space(8.0);
         let logo = app.look().app.top_bar.clone();
         let text_r = if logo.logo_text.is_empty() {
-            ui.label(egui::RichText::new(crate::APP_NAME).font(theme::bold(22.0)).color(theme::text())).rect
+            // "YouTube Music" is longer than the name the row was made for: smaller until it
+            // fits the open sidebar, measured at full width so it doesn't shrink as it closes.
+            let room = (head_rect.left() + full_w - ui.cursor().min.x - 6.0).max(1.0);
+            let wide = ui.fonts_mut(|f| f.layout_no_wrap(crate::APP_NAME.to_owned(), theme::bold(22.0), Color32::WHITE).size().x);
+            let size = if wide > room { (22.0 * room / wide).floor().max(15.0) } else { 22.0 };
+            ui.add(egui::Label::new(egui::RichText::new(crate::APP_NAME).font(theme::bold(size)).color(theme::text())).truncate()).rect
         } else {
             logo_name(ui, &logo, app.accent_color())
         };
