@@ -3232,9 +3232,14 @@ pub fn queue_drawer(app: &mut App, ui: &mut Ui) {
             // just the picks.
             let picking = app.queue.sel.on;
             if !picking {
-                // Left of Close, with more in the queue than the song playing.
-                if app.queue.entries.len() > usize::from(app.queue.index.is_some()) && icon_button(ui, icon::TRASH_2, 15.0, crate::tr!("ui-clear-queue"), false).clicked() {
-                    app.actions.push(Action::QueueClear);
+                // Left of Close, for more in the queue than the song playing. With only that
+                // left it stays, dimmed: gone, Select would slide in under the pointer that
+                // just cleared the queue.
+                if !app.queue.entries.is_empty() {
+                    let more = app.queue.entries.len() > usize::from(app.queue.index.is_some());
+                    if ui.add_enabled_ui(more, |ui| icon_button(ui, icon::TRASH_2, 15.0, crate::tr!("ui-clear-queue"), false)).inner.clicked() {
+                        app.actions.push(Action::QueueClear);
+                    }
                 }
                 // Left of Clear queue, signed in: all of it into a new playlist or one of yours.
                 if app.logged_in && !app.queue.entries.is_empty() && icon_button(ui, icon::LIST_PLUS, 15.0, crate::tr!("ui-save-queue"), false).clicked() {
