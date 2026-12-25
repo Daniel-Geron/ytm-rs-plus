@@ -23,6 +23,10 @@ pub fn named(resp: Response, name: &str) -> Response {
 /// `on_hover_text`, but beside the widget, not under it: on the collapsed rail, a tip under
 /// an item covers the next one.
 pub fn side_tip(resp: Response, text: &str) -> Response {
+    // Not under something opened over it from the keyboard (see `tip_full_text`).
+    if !resp.contains_pointer() {
+        return resp;
+    }
     let mut tip = egui::containers::Tooltip::for_enabled(&resp);
     tip.popup = tip.popup.align(egui::RectAlign::RIGHT);
     tip.show(|ui| {
@@ -315,6 +319,12 @@ fn tip_full_text(ui: &Ui, rect: Rect, text: &str) {
     }
     let id = ui.scope_id().with(("elided-tip", text, rect.left() as i32, rect.top() as i32));
     let resp = ui.interact(rect, id, Sense::hover());
+    // Not under the palette, Settings or a dialog: egui keeps a tooltip open for as long as
+    // the pointer stays inside its widget, so one shown before Ctrl+K opened something over
+    // it stayed on top of that until the pointer moved away.
+    if !resp.contains_pointer() {
+        return;
+    }
     if resp.enabled() {
         resp.on_hover_text(text);
     } else {
@@ -4110,6 +4120,40 @@ mod time_tests {
             assert!(!super::is_elided(&wrap_fit, "Short text"));
         });
         out.textures_delta.clear();
+    }
+
+    /// A cut-off title's tooltip goes when the palette or a dialog opens over it from the
+    /// keyboard, the pointer resting where it was.
+    #[test]
+    fn an_elided_tip_closes_under_a_modal() {
+        let ctx = egui::Context::default();
+        let long = "A song title far too long for the little room its row has for it";
+        let tip_shown = |ctx: &egui::Context| ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
+        let mut time = 0.0;
+        let mut frame = |modal: bool, moved: bool| {
+            time += 0.25;
+            let mut input = egui::RawInput { time: Some(time), screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 300.0))), ..Default::default() };
+            if moved {
+                input.events.push(egui::Event::PointerMoved(egui::pos2(30.0, 16.0)));
+            }
+            let mut out = ctx.run_ui(input, |ui| {
+                let g = super::galley(ui, long, egui::FontId::proportional(13.0), egui::Color32::WHITE, 80.0);
+                super::tip_if_elided(ui, egui::Rect::from_min_size(egui::pos2(10.0, 10.0), g.size()), &g, long);
+                if modal {
+                    egui::Modal::new(egui::Id::unique("over-it")).show(ui.ctx(), |ui| ui.label("modal"));
+                }
+            });
+            out.textures_delta.clear();
+        };
+        frame(false, true);
+        for _ in 0..6 {
+            frame(false, false);
+        }
+        assert!(tip_shown(&ctx), "pointed at, it has its tooltip");
+        for _ in 0..3 {
+            frame(true, false);
+        }
+        assert!(!tip_shown(&ctx), "under a modal, it hasn't");
     }
 
     /// Up next in Arabic, too long for its room beside the window buttons, keeps its start.
