@@ -35,7 +35,7 @@
 
 ## In this fork
 
-This fork (ytm-rs-plus) calls the app **YouTube Music** instead of Aeri, with its own icon (a singing screen with a music note), and adds three browser extensions' features to the app itself:
+This fork (ytm-rs-plus) calls the app **YouTube Music** instead of Aeri (the icon is still Aeri's ghost), and adds three browser extensions' features to the app itself:
 
 - **uBlock Origin:** nothing to add. Aeri plays YouTube's audio streams directly and never asks for, shows or plays ads. Podcasts added by RSS play their host's own file, ads included, as they do on the website.
 - **ThemeSong (Dynamic theme):** Settings › Themes › Accent color › **Album art** takes the accent from the cover in any theme, with **Accent saturation** and **Accent brightness** sliders. **Color the pages** gives the pages a deep shade of the accent (a pale one in light mode), easing to each new song's color, like the YouTube Music phone app. With a custom accent it's ThemeSong's Static theme. Every song's menu, Now playing's **⋯** options and the command palette (**Ctrl+K**) also have **Open on YouTube** and **Search lyrics on Genius**. The sleep timer and full-screen lyrics were already in Aeri.
