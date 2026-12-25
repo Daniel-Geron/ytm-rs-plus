@@ -89,7 +89,8 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
             let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or([32.0, 20.0]);
             let area = rect.shrink2(vec2(pad_x, pad_y));
             let behind = behind_panel(app, ui.ctx(), area, now);
-            backdrop(app, ui, sheet, shown, now, behind);
+            let panel = panel_open(app, ui.ctx(), np_rects(area, app.fullscreen).1);
+            backdrop(app, ui, sheet, shown, now, behind, panel);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area));
             body(app, &mut child, now);
             // A finger swiping down it closes it, as on the bar; not one dragging the
@@ -121,8 +122,28 @@ fn behind_panel(app: &App, ctx: &egui::Context, area: Rect, now: f64) -> Option<
     Some(BehindPanel { beside: content_wide(ctx, content), vis })
 }
 
-/// Now playing's background laid out over `rect`, drawn only inside `clip`.
-fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind: Option<BehindPanel>) {
+/// Whether the lyrics go beside a video: the theme puts them there, the song has them, and
+/// there's room (`wide`).
+fn video_lyrics_shown(app: &App, wide: bool) -> bool {
+    app.look().now_playing.video_lyrics && !app.no_lyrics() && wide
+}
+
+/// Whether lyrics, Up next, Related or Comments share Now playing's `content` with the cover
+/// or the video, as [`np_content`] lays them out: the visualizer is fainter then.
+fn panel_open(app: &App, ctx: &egui::Context, content: Rect) -> bool {
+    let video = app.shown_video().is_some();
+    match app.np_tab {
+        NpTab::Art => false,
+        // A video keeps the whole view for itself where the lyrics can't go beside it.
+        NpTab::Lyrics if video => video_lyrics_shown(app, content_wide(ctx, content)),
+        NpTab::Comments if video => app.show_comments,
+        _ => true,
+    }
+}
+
+/// Now playing's background laid out over `rect`, drawn only inside `clip`. `panel`:
+/// lyrics or a list share the view (see [`panel_open`]), for a fainter visualizer.
+fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind: Option<BehindPanel>, panel: bool) {
     use crate::preset::BgMode;
     let look = app.look();
     let b = &look.background;
@@ -261,7 +282,8 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
     if themed && app.ambient_light && app.shown_video().is_some() {
         paint_glow(app, ui, rect, clip);
     }
-    if let Some(k) = super::visualizer::strength(app).filter(|_| !app.vis.on_cover) {
+    // Behind everything: the cover, or the video (With a video › Behind the video).
+    if let Some(k) = super::visualizer::strength(app, false, panel) {
         // On the content: the player bar covers the backdrop below it.
         let area = if app.fullscreen { rect } else { rect.with_max_y(rect.bottom() - app.bar_height()) };
         super::visualizer::paint(app, &painter, area, k);
@@ -335,7 +357,7 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     let wide = content_wide(ui.ctx(), content);
     // Whether the title under the cover (or video) can show the quality pill beside the name.
     let title_badge = title_shows_badge(app, wide, video_mode);
-    let video_lyrics = video_mode && look.now_playing.video_lyrics && !app.no_lyrics() && wide;
+    let video_lyrics = video_mode && video_lyrics_shown(app, wide);
     let no_lyrics = app.no_lyrics() || (video_mode && !video_lyrics);
     // In some themes full screen's header leaves until the pointer moves. It comes back at once, and for the keyboard too.
     let hide = look.now_playing.header_autohide && app.fullscreen;
@@ -516,15 +538,14 @@ fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, co
         if fs_btn.clicked() {
             app.set_fullscreen(ui.ctx(), false);
         }
-        let vis_btn = (!video_mode).then(|| super::visualizer::button(ui, compact, app.vis.on()));
-        if let Some(b) = &vis_btn {
-            app.button_wheel.button(b.rect, super::button_wheel::Target::Visualizer);
-            super::visualizer::menu(app, b, false);
-        }
+        // A video's too: it draws on the video or behind it (With a video).
+        let vis_btn = super::visualizer::button(ui, compact, app.vis.on());
+        app.button_wheel.button(vis_btn.rect, super::button_wheel::Target::Visualizer);
+        super::visualizer::menu(app, &vis_btn, false);
         ui.add_space(if compact { 2.0 } else { 8.0 });
         // Its picker open keeps them out: they'd take it with them going.
-        let vis_open = vis_btn.as_ref().is_some_and(|b| egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(b)));
-        focused = fs_btn.has_focus() || vis_open || vis_btn.is_some_and(|b| b.has_focus());
+        let vis_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&vis_btn));
+        focused = fs_btn.has_focus() || vis_open || vis_btn.has_focus();
     }
     // Clicking the active chip again turns it off, leaving just the artwork. These look
     // the same in every theme.
@@ -792,13 +813,13 @@ fn np_content(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::T
         if video_lyrics && app.np_tab == NpTab::Lyrics {
             let share = look.now_playing.video_panel_frac.map_or(0.63, |[win, full]| if app.fullscreen { full } else { win });
             let split = content.left() + content.width() * share;
-            video_stage(app, ui, Rect::from_min_max(content.min, pos2(split - 24.0, content.bottom())), video);
+            video_stage(app, ui, Rect::from_min_max(content.min, pos2(split - 24.0, content.bottom())), video, true);
             let r = Rect::from_min_max(pos2(split, content.top()), content.max);
             let mut rui = ui.new_child(egui::UiBuilder::new().max_rect(r));
             rui.set_clip_rect(r.intersect(ui.clip_rect()));
             lyrics_panel(app, &mut rui, r, now, false);
         } else {
-            video_stage(app, ui, content, video);
+            video_stage(app, ui, content, video, false);
         }
         return;
     }
@@ -1501,7 +1522,7 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
             super::shell::picture_wash(ui.painter(), art, cr, radius, art.y_range(), from, to);
         }
     }
-    if let Some(k) = super::visualizer::strength(app).filter(|_| app.vis.on_cover) {
+    if let Some(k) = super::visualizer::strength(app, true, app.np_tab != NpTab::Art) {
         let painter = ui.painter().clone();
         super::visualizer::paint(app, &painter, art, k);
     }
@@ -1747,7 +1768,8 @@ fn song_video_switch(app: &mut App, ui: &mut Ui, header: Rect) {
 }
 
 /// The video as the whole view, with Up next or Comments beside it when that's open.
-fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::Track) {
+/// `lyrics_beside`: the lyrics have the rest of the view.
+fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::Track, lyrics_beside: bool) {
     let frame = video_frame(app, ui.ctx(), track);
     // Up next, Related or Comments: beside the video, or under it when there's no room.
     let comments = app.np_tab == NpTab::Comments && app.show_comments;
@@ -1774,6 +1796,11 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
             egui::Image::from_texture((tex.id(), fit)).corner_radius(radius).paint_at(ui, picture);
         }
         None => video_placeholder(ui, picture, track, radius.nw as f32),
+    }
+    // With a video › On the video: over it as over the cover, under its buttons.
+    if let Some(k) = super::visualizer::strength(app, true, lyrics_beside || side) {
+        let painter = ui.painter().clone();
+        super::visualizer::paint(app, &painter, picture, k);
     }
     let cover = named(ui.interact(picture, ui.scope_id().with(("video-playback", &track.id)), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
     let hover = theme::anim_bool(ui.ctx(), ("video-playback-hover", &track.id), cover.hovered(), 0.16);
@@ -1929,11 +1956,21 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
     let scale = if app.video_fill { (rect.width() / cw).max(rect.height() / ch) } else { (rect.width() / cw).min(rect.height() / ch) };
     let uv = Rect::from_center_size(content.center(), vec2((rect.width() / scale / w).min(content.width()), (rect.height() / scale / h).min(content.height())));
     let picture = Rect::from_center_size(rect.center(), vec2(uv.width() * w * scale, uv.height() * h * scale));
+    // With a video › Behind the video: in its black bars, where it has any.
+    if let Some(k) = super::visualizer::strength(app, false, false) {
+        let painter = ui.painter().clone();
+        super::visualizer::paint(app, &painter, rect, k);
+    }
     match &frame {
         Some(tex) => {
             ui.painter().image(tex.id(), picture, uv, Color32::WHITE);
         }
         None => video_placeholder(ui, picture, track, 0.0),
+    }
+    // With a video › On the video: over what's on screen of it (filling, its edges are off).
+    if let Some(k) = super::visualizer::strength(app, true, false) {
+        let painter = ui.painter().clone();
+        super::visualizer::paint(app, &painter, picture.intersect(rect), k);
     }
     let stage = named(ui.interact(rect, ui.scope_id().with("video-full-stage"), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") });
     if stage.double_clicked() {
@@ -2034,6 +2071,10 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
     if icon_button(&mut right, icon::MAXIMIZE_2, 18.0, &fill_tip, app.video_fill).clicked() {
         set_video_fill(app, !app.video_fill);
     }
+    // The player bar's visualizer button, which this full screen hides with the bar.
+    let vis = super::visualizer::button(&mut right, false, app.vis.on());
+    app.button_wheel.button(vis.rect, super::button_wheel::Target::Visualizer);
+    super::visualizer::menu(app, &vis, true);
     right.add_space(6.0);
     // What it plays at: a video may not come as sharp as asked.
     let playing_at = app.video.as_ref().and_then(|(_, p, _)| p.as_ref()).map(crate::video::Player::height).filter(|&h| h > 0);

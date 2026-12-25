@@ -2,13 +2,14 @@
 //! looks (Wavy, Bars, Circles, Experimental, Spider-Verse, Disco Ball, Snowfall, Retro
 //! bars), each drawn here from scratch with egui shapes. Picked from the player bar's
 //! visualizer button (in full screen, the header's), with V and Shift+V, or in Settings ›
-//! Appearance › Visualizer, behind everything or on the cover.
+//! Appearance › Visualizer, behind everything or on the cover, and on a music video or
+//! behind it.
 
 use std::f32::consts::TAU;
 
 use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
 
-use super::{App, NpTab, widgets};
+use super::{App, widgets};
 use crate::audio::spectrum::{BARS, WAVE};
 use crate::theme;
 
@@ -100,6 +101,8 @@ pub struct Vis {
     variant: [u8; Style::ALL.len()],
     /// Drawn over the cover rather than behind everything.
     pub on_cover: bool,
+    /// Drawn over a music video rather than behind it, where little of it would show.
+    pub on_video: bool,
     last: f64,
     rng: u64,
     balls: Vec<Ball>,
@@ -124,6 +127,8 @@ impl Vis {
             variant,
             // Over the cover, as the extension draws over the player, unless moved behind.
             on_cover: get("visualizer_on_cover").is_none_or(|v| v == "1"),
+            // A video fills the middle, so behind it there's only its edges.
+            on_video: get("visualizer_on_video").is_none_or(|v| v == "1"),
             last: 0.0,
             rng: 0x9e37_79b9_7f4a_7c15,
             balls: Vec::new(),
@@ -141,6 +146,7 @@ impl Vis {
         set("visualizer", self.style.key().to_owned());
         set("visualizer_variants", self.variant.iter().map(u8::to_string).collect::<Vec<_>>().join(","));
         set("visualizer_on_cover", if self.on_cover { "1" } else { "0" }.to_owned());
+        set("visualizer_on_video", if self.on_video { "1" } else { "0" }.to_owned());
     }
 
     pub fn on(&self) -> bool {
@@ -769,6 +775,16 @@ fn picker(app: &mut App, ui: &mut Ui) {
                 app.vis.on_cover = true;
             }
         });
+        heading(ui, crate::tr!("visualizer-with-video"));
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+            if widgets::default_chip(ui, crate::tr!("visualizer-behind-video"), !app.vis.on_video).clicked() {
+                app.vis.on_video = false;
+            }
+            if widgets::default_chip(ui, crate::tr!("visualizer-on-video"), app.vis.on_video).clicked() {
+                app.vis.on_video = true;
+            }
+        });
     }
     ui.add_space(4.0);
 }
@@ -779,9 +795,12 @@ pub(super) fn settings_control(app: &mut App, ui: &mut Ui) {
     menu(app, &btn, false);
 }
 
-/// Whether Now playing shows it now, and how strongly: less behind lyrics or the queue.
-pub(super) fn strength(app: &App) -> Option<f32> {
-    (app.vis.on() && app.playing() && app.shown_video().is_none()).then_some(if app.np_tab == NpTab::Art { 1.0 } else { 0.4 })
+/// Whether Now playing shows it now, and how strongly: less while lyrics, Up next, Related or
+/// Comments share the view (`panel`). `over`: asked for the cover or video it draws on, not
+/// for the background behind them; Where (or With a video, while one shows) picks which.
+pub(super) fn strength(app: &App, over: bool, panel: bool) -> Option<f32> {
+    let on_top = if app.shown_video().is_some() { app.vis.on_video } else { app.vis.on_cover };
+    (app.vis.on() && app.playing() && on_top == over).then_some(if panel { 0.4 } else { 1.0 })
 }
 
 #[cfg(test)]
@@ -815,13 +834,26 @@ mod tests {
         v.set_style(Style::Circles);
         v.set_variant(3);
         v.on_cover = true;
+        v.on_video = false;
         v.save(&mut |k, val| {
             saved.insert(k.to_owned(), val);
         });
         let back = Vis::load(&|k| saved.get(k).cloned());
-        assert_eq!((back.style, back.variant(), back.on_cover), (Style::Circles, 3, true));
+        assert_eq!((back.style, back.variant(), back.on_cover, back.on_video), (Style::Circles, 3, true, false));
         saved.insert("visualizer_on_cover".into(), "0".into());
-        assert!(!Vis::load(&|k| saved.get(k).cloned()).on_cover);
+        saved.insert("visualizer_on_video".into(), "1".into());
+        let back = Vis::load(&|k| saved.get(k).cloned());
+        assert!(!back.on_cover && back.on_video);
+    }
+
+    #[test]
+    fn a_video_gets_it_on_top_unless_moved_behind() {
+        // Settings from before the choice: on the video, whatever Where says for the cover.
+        let mut saved = std::collections::HashMap::from([("visualizer".to_owned(), "wavy".to_owned()), ("visualizer_on_cover".to_owned(), "0".to_owned())]);
+        let v = Vis::load(&|k| saved.get(k).cloned());
+        assert!(!v.on_cover && v.on_video);
+        saved.insert("visualizer_on_video".into(), "0".into());
+        assert!(!Vis::load(&|k| saved.get(k).cloned()).on_video);
     }
 
     #[test]

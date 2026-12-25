@@ -46,7 +46,7 @@ pub const KEYS: &[&str] = &[
     "mini_all_spaces", "mini_lyrics", "mini_translation", "mini_next_line", "mini_lyrics_autohide", "mini_swipe_to_corner", "mini_cover_bg", "mini_pill_extended", "mini_pill_snap", "mini_cover_blur",
     "mini_cover_opacity", "mini_pill_opacity",
     // In this fork: ThemeSong's colors and visualizers, Video Speed Controller's keys
-    "accent_saturation", "accent_brightness", "dynamic_pages", "visualizer_variants", "visualizer_on_cover", "speed_keys",
+    "accent_saturation", "accent_brightness", "dynamic_pages", "visualizer_variants", "visualizer_on_cover", "visualizer_on_video", "speed_keys",
     "speed_step", "speed_preferred", "speed_skip", "speed_remember", "speed_show",
     // Updates and Discord
     "auto_update", "update_channel", "discord_enabled", "discord",

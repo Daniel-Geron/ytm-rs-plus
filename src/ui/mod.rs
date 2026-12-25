@@ -1371,15 +1371,9 @@ impl App {
     }
 
     /// Keep the audio thread's spectrum work tied to the one surface that shows it: now
-    /// playing's visualizer. The playing row's bars are drawn without it.
+    /// playing's visualizer, a video's included. The playing row's bars are drawn without it.
     fn sync_spectrum(&mut self) {
-        let running = !self.window_hidden
-            && !self.mini.busy()
-            && self.playing()
-            && self.np_open
-            && self.current().is_some()
-            && self.vis.on()
-            && self.shown_video().is_none();
+        let running = !self.window_hidden && !self.mini.busy() && self.playing() && self.np_open && self.current().is_some() && self.vis.on();
         if running != self.spectrum_running || self.vis.on() != self.spectrum_setting {
             self.audio.set_spectrum(running);
             self.spectrum_running = running;

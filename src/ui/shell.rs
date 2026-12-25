@@ -2441,9 +2441,8 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     let pill_w = track.as_ref().and_then(|t| super::nowplaying::quality_badge_width(app, ui, t)).map_or(0.0, |w| w + 6.0);
     let (plain_text, album_text) = (plain_text + pill_w, album_text + pill_w);
     let right_button_step = 40.0;
-    // Now playing's full screen and visualizer buttons, while it's open (with no video,
-    // the visualizer's), and the speed's.
-    let np_buttons = usize::from(app.np_open) + usize::from(app.np_open && app.shown_video().is_none());
+    // Now playing's full screen and visualizer buttons, while it's open, and the speed's.
+    let np_buttons = 2 * usize::from(app.np_open);
     let speed_w = (np_buttons + usize::from(app.tempo_on)) as f32 * right_button_step;
     // The right-hand buttons left with `fold` of them folded away (see `song_left_fold`), speed too.
     let right_buttons = |fold: usize| bar_right_buttons(fold) + speed_w;
@@ -2938,13 +2937,12 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         if right_btn(ui, icon::EXPAND, crate::tr!("player-full-screen"), false).clicked() {
             app.set_fullscreen(ui.ctx(), true);
         }
-        if app.shown_video().is_none() {
-            let on = app.vis.on();
-            let resp = right_btn(ui, ' ', crate::tr!("settings-visualizer"), on);
-            super::visualizer::glyph(ui, &resp, size, on);
-            app.button_wheel.button(resp.rect, super::button_wheel::Target::Visualizer);
-            super::visualizer::menu(app, &resp, true);
-        }
+        // A video's too: it draws on the video or behind it (With a video).
+        let on = app.vis.on();
+        let resp = right_btn(ui, ' ', crate::tr!("settings-visualizer"), on);
+        super::visualizer::glyph(ui, &resp, size, on);
+        app.button_wheel.button(resp.rect, super::button_wheel::Target::Visualizer);
+        super::visualizer::menu(app, &resp, true);
     }
     if app.tempo_on {
         tempo_button(app, ui, button_rect(rx), size, bar_rest, accent, dot_floor);
