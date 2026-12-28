@@ -59,6 +59,7 @@ mod shell;
 mod shuffle;
 mod sing;
 mod speed_keys;
+mod video_lyrics;
 mod visualizer;
 mod titlebar;
 mod volume_wheel;
@@ -1259,6 +1260,8 @@ pub struct App {
     full_rate_frame: bool,
     lyric_prefs: lyric_prefs::Prefs,
     lyric_view: karaoke::View,
+    /// ytm-rs-plus: the lyrics on a music video (`video_lyrics`), with a view of their own.
+    video_lyrics: video_lyrics::State,
     lyric_clock: lyric_prefs::Clock,
     /// Rotation of a "record" cover (radians); advances only while playing.
     record_angle: f64,
@@ -2081,6 +2084,7 @@ impl App {
                 p
             },
             lyric_view: Default::default(),
+            video_lyrics: Default::default(),
             lyric_clock: Default::default(),
             record_angle: 0.0,
             logged_in,
@@ -2902,6 +2906,7 @@ impl eframe::App for App {
             self.chrome_applied = Some(String::new());
         }
         self.lyric_view.release_hidden(ctx.cumulative_pass_nr());
+        self.video_lyrics.release_hidden(ctx.cumulative_pass_nr());
         self.mini.release_hidden(ctx.cumulative_pass_nr());
         let now = ctx.input(|i| i.time);
         let wall = clock();

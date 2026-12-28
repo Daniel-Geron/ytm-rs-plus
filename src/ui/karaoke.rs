@@ -390,7 +390,7 @@ impl Cfg {
             line_height: s.line_height,
             spacing: s.letter_spacing_em * size,
             target_ratio: own.anchor.unwrap_or(s.anchor).clamp(0.1, 0.7),
-            agent_align: s.agent_align,
+            agent_align: if own.same_side { AgentAlign::Same } else { s.agent_align },
             centered,
             fill: s.fill,
             active_row: own.active_row,
@@ -1482,11 +1482,22 @@ pub struct Own {
     /// Light only the row being sung, with its words filling as they are sung (the pill).
     pub active_row: bool,
     pub next_line: bool,
+    /// ytm-rs-plus: drawn over something that takes the clicks itself (the lyrics on a music
+    /// video, whose click plays or pauses it): no line takes a click, a link in the credit
+    /// neither, and the wheel or a finger doesn't scroll them.
+    pub passive: bool,
+    /// ytm-rs-plus: every singer's lines on the view's own side (centered, as the captions
+    /// on a music video are), whichever side the theme gives each singer.
+    pub same_side: bool,
+    /// ytm-rs-plus: with `next_line`, nothing but the lines shown: the others fade out as
+    /// they go and in as they come, rather than being cut off where the view's band ends
+    /// (the captions on a music video).
+    pub only_shown: bool,
 }
 
 impl Default for Own {
     fn default() -> Self {
-        Self { scale: 1.0, weight: None, deco_scale: 1.0, size: None, anchor: None, padding: None, ink: None, follow: false, active_row: false, next_line: false }
+        Self { scale: 1.0, weight: None, deco_scale: 1.0, size: None, anchor: None, padding: None, ink: None, follow: false, active_row: false, next_line: false, passive: false, same_side: false, only_shown: false }
     }
 }
 
@@ -1500,6 +1511,9 @@ pub struct Out {
     pub active_h: f32,
     /// Something was copied from a line's right-click menu.
     pub copied: Option<Copied>,
+    /// ytm-rs-plus: the room above and below each line, in points, which a view showing
+    /// only some of them fades the others out in (the lyrics on a music video).
+    pub padding: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1859,7 +1873,7 @@ impl View {
 
         // Reader scrolling.
         let hovered = ui.rect_contains_pointer(rect);
-        let mut wheel = if hovered && !single { ui.input(|i| i.smooth_scroll_delta.y) } else { 0.0 };
+        let mut wheel = if hovered && !single && !f.own.passive { ui.input(|i| i.smooth_scroll_delta.y) } else { 0.0 };
         // Taken here, as a scroll area takes it, so nothing under it scrolls too and a
         // middle-click autoscroll sees it scrolls.
         if wheel != 0.0 && max_scroll > 0.0 {
@@ -1867,7 +1881,7 @@ impl View {
         }
         // A finger drags them too, as egui's scroll areas let it, and a flick coasts on.
         // Under the lines, which take only taps: a tap still jumps to its line.
-        if !single && ui.input(|i| i.has_touch_screen()) {
+        if !single && !f.own.passive && ui.input(|i| i.has_touch_screen()) {
             let drag = ui.interact(rect, ui.scope_id().with("lyr-drag"), egui::Sense::DRAG);
             if drag.dragged() {
                 wheel += ui.input(|i| i.pointer.delta().y);
@@ -1981,7 +1995,7 @@ impl View {
                         let at = pos2(at.x, y + at.y);
                         let dim = theme::with_alpha(ink, a * UNISON_DIM);
                         let r = xf.rect(Rect::from_min_size(at, g.size())).intersect(rect);
-                        let Some(url) = url.as_ref().filter(|_| r.is_positive()) else {
+                        let Some(url) = url.as_ref().filter(|_| r.is_positive() && !f.own.passive) else {
                             paint_galley(&painter, g, at, &xf, dim, atlas);
                             continue;
                         };
@@ -2001,7 +2015,8 @@ impl View {
                 continue;
             }
             let li = b.line.unwrap();
-            let hovered = pointer.is_some_and(|p| block_rect.contains(p));
+            // ytm-rs-plus: lyrics over something that takes the pointer (`passive`) don't light up under it.
+            let hovered = !f.own.passive && pointer.is_some_and(|p| block_rect.contains(p));
             let st = self.states[i];
             let sung_now = st.selected && t >= b.start;
 
@@ -2040,6 +2055,8 @@ impl View {
                     _ => (1.0, 0.0),
                 }
             };
+            // ytm-rs-plus: the lines not shown fade away (`only_shown`), the theme's blur kept.
+            let target = if f.own.only_shown && !on && self.preview != Some(i) { (0.0, target.1) } else { target };
             // A hovered line's opacity alone: its blur stays.
             let target = match cfg.hover_op {
                 Some(o) if hovered && !on => (o, target.1),
@@ -2358,7 +2375,7 @@ impl View {
 
             // Click a line to seek to it (the extension seeks to the line's time).
             let hit = block_rect.intersect(rect);
-            if hit.is_positive() {
+            if hit.is_positive() && !f.own.passive {
                 let resp = ui.interact(hit, ui.scope_id().with(("lyr-line", f.key, i)), egui::Sense::click());
                 if resp.clicked() && f.lyrics.sync != Sync::None {
                     seek = Some(f.lyrics.lines[li].start as f64 / 1000.0);
@@ -2385,7 +2402,7 @@ impl View {
         self.active_scratch = active;
         self.menu_open = menu_open;
         let active_h = shown.map_or(active_h, |(_, _, height, _)| height);
-        Out { seek, animating, user_scrolling: user, active_h, copied }
+        Out { seek, animating, user_scrolling: user, active_h, copied, padding: cfg.padding }
     }
 
     fn relayout(&mut self, ui: &mut egui::Ui, cfg: &Cfg, f: &Frame, key: u64, rect: Rect) {
@@ -4850,6 +4867,98 @@ mod tests {
         assert_eq!(copied, Some(Copied::Lyrics));
         let all = (0..30).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
         assert_eq!(text.as_deref(), Some(all.as_str()));
+    }
+
+    /// ytm-rs-plus: the lyrics on a music video (`Own::passive`) leave a click to the video
+    /// under them, which plays or pauses it, and the wheel to the window.
+    #[test]
+    fn passive_lyrics_take_no_click_or_wheel() {
+        use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, TouchPhase};
+        let ctx = shot_ctx();
+        let lines: Vec<Line> = (0..30).map(|i| Line { start: i * 4000, dur: 3900, text: format!("line {i}"), ..Default::default() }).collect();
+        let lyrics = Lyrics { lines, sync: Sync::Line, provider: crate::lyrics::Provider::BLyricsRich, language: None, songwriters: vec![], unison: None };
+        let style: &'static LyricStyle = Box::leak(Box::new(LyricStyle::default()));
+        let mut now = 100.0;
+        // One frame: where a click would seek, and whether the reader scrolled.
+        let mut frame = |view: &mut View, passive: bool, events: Vec<Event>| {
+            let input = egui::RawInput { time: Some(now), predicted_dt: 1.0 / 60.0, screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
+            now += 1.0 / 60.0;
+            let (mut seek, mut scrolled) = (None, false);
+            ctx.run_ui(input, |ui| {
+                let n = lyrics.lines.len();
+                let own = Own { passive, ..Own::default() };
+                let f = Frame { lyrics: &lyrics, key: 1, roman: (0..n).map(|_| None).collect(), trans: vec![None; n], roman_only: false, t: 0.5, playing: false, now, rect: Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 500.0)), style, accent: Color32::RED, centered: false, own, fullscreen: false, glass_chip: None, quick_scroll: false, soft: false, copy_menu: false };
+                let out = view.show(ui, f);
+                (seek, scrolled) = (out.seek, out.user_scrolling);
+            })
+            .textures_delta
+            .clear();
+            (seek, scrolled)
+        };
+        let at = pos2(100.0, 250.0);
+        let click = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+        let wheel = Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -200.0), phase: TouchPhase::Move, modifiers: Modifiers::NONE, source: MouseWheelSource::Wheel };
+        for passive in [false, true] {
+            let mut view = View::default();
+            for _ in 0..30 {
+                frame(&mut view, passive, vec![]);
+            }
+            frame(&mut view, passive, vec![Event::PointerMoved(at), click(true)]);
+            let mut seek = frame(&mut view, passive, vec![click(false)]).0;
+            for _ in 0..5 {
+                seek = seek.or(frame(&mut view, passive, vec![]).0);
+            }
+            let mut scrolled = frame(&mut view, passive, vec![wheel.clone()]).1;
+            for _ in 0..20 {
+                scrolled |= frame(&mut view, passive, vec![]).1;
+            }
+            // The usual view seeks to the line clicked and scrolls with the wheel; this one neither.
+            assert_eq!(seek.is_some(), !passive, "passive {passive}: seek {seek:?}");
+            assert_eq!(scrolled, !passive, "passive {passive}");
+        }
+    }
+
+    /// ytm-rs-plus: the captions on a music video (`Own::same_side`) are centered, also in a
+    /// theme that puts the first singer on the left and the others on the right.
+    #[test]
+    fn captions_center_every_singer() {
+        let style = LyricStyle { agent_align: AgentAlign::OnlyV1Left, ..LyricStyle::default() };
+        let cfg = |same_side| Cfg::new(&style, Color32::RED, 600.0, 1920.0, 1080.0, true, Own { same_side, ..Own::default() }, false);
+        assert!(cfg(true).agent_align == AgentAlign::Same);
+        assert!(cfg(false).agent_align == AgentAlign::OnlyV1Left);
+    }
+
+    /// ytm-rs-plus: the captions on a music video (`Own::only_shown`) draw the line being sung
+    /// and the next alone; the others fade away, rather than waiting just past the band's edge.
+    #[test]
+    fn captions_draw_only_the_lines_they_show() {
+        let ctx = shot_ctx();
+        let lines: Vec<Line> = (0..10).map(|i| Line { start: i * 4000, dur: 3900, text: format!("line {i}"), ..Default::default() }).collect();
+        let lyrics = Lyrics { lines, sync: Sync::Line, provider: crate::lyrics::Provider::BLyricsRich, language: None, songwriters: vec![], unison: None };
+        let style: &'static LyricStyle = Box::leak(Box::new(LyricStyle::default()));
+        let n = lyrics.lines.len();
+        let mut now = 100.0;
+        for only_shown in [false, true] {
+            let mut view = View::default();
+            // Line 4 being sung (16 to 20 s), for long enough that every fade has ended.
+            for _ in 0..120 {
+                let input = egui::RawInput { time: Some(now), predicted_dt: 1.0 / 60.0, screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+                now += 1.0 / 60.0;
+                ctx.run_ui(input, |ui| {
+                    let own = Own { next_line: true, only_shown, ..Own::default() };
+                    let f = Frame { lyrics: &lyrics, key: 1, roman: (0..n).map(|_| None).collect(), trans: vec![None; n], roman_only: false, t: 17.0, playing: true, now, rect: Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 500.0)), style, accent: Color32::RED, centered: true, own, fullscreen: false, glass_chip: None, quick_scroll: false, soft: true, copy_menu: false };
+                    view.show(ui, f);
+                })
+                .textures_delta
+                .clear();
+            }
+            let blocks = &view.layout.as_ref().unwrap().blocks;
+            let op = |line: usize| blocks.iter().position(|b| b.line == Some(line)).map(|i| view.states[i].opacity.value(now)).unwrap();
+            assert!(op(4) > 0.5 && op(5) > 0.1, "only_shown {only_shown}: sung {}, next {}", op(4), op(5));
+            for other in [2, 3, 6, 7] {
+                assert_eq!(op(other) == 0.0, only_shown, "only_shown {only_shown}: line {other} at {}", op(other));
+            }
+        }
     }
 
     /// The app's fonts in a headless egui, for the pictures below.

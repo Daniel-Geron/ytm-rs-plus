@@ -356,7 +356,8 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     // Whether the title under the cover (or video) can show the quality pill beside the name.
     let title_badge = title_shows_badge(app, wide, video_mode);
     let video_lyrics = video_mode && video_lyrics_shown(app, wide);
-    let no_lyrics = app.no_lyrics() || (video_mode && !video_lyrics);
+    // ytm-rs-plus: where they don't go beside the video, timed lyrics go on it.
+    let no_lyrics = app.no_lyrics() || (video_mode && !video_lyrics && !super::video_lyrics::can_show(app));
     // A song gets the switch too once its music video is found (or is playing). Songs, not
     // music videos, with videos off: no switch on a song, and no music video looked up for
     // it, unless this play already chose a side. A music video keeps its own: it's the only
@@ -1921,6 +1922,13 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
         let painter = ui.painter().clone();
         super::visualizer::paint(app, &painter, picture, k);
     }
+    // ytm-rs-plus: the lyrics on it, where they don't go beside it; over the visualizer, and
+    // before its click, which keeps playing and pausing it.
+    let lyrics_on = !lyrics_beside && super::video_lyrics::wanted(app);
+    if lyrics_on {
+        let now = ui.input(|i| i.time);
+        super::video_lyrics::paint(app, ui, picture, 0.0, now);
+    }
     let cover = named(ui.interact(picture, ui.scope_id().with(("video-playback", &track.id)), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
     let hover = theme::anim_bool(ui.ctx(), ("video-playback-hover", &track.id), cover.hovered(), 0.16);
     if hover > 0.0 {
@@ -1969,7 +1977,8 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
         }
         widgets::linked_text(ui, pos2(ax, y + title_px * 1.4), &line, &track.artists, theme::regular(artist_px), theme::text_dim(), fit.x, &mut app.actions);
     }
-    if look.now_playing.video_pill {
+    // The theme's own line of them, unless they're on it already.
+    if look.now_playing.video_pill && !lyrics_on {
         video_line_pill(app, ui, picture);
     }
     if side {
@@ -2107,6 +2116,11 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
         let painter = ui.painter().clone();
         super::visualizer::paint(app, &painter, picture.intersect(rect), k);
     }
+    // ytm-rs-plus: the lyrics, with the Lyrics tab on (its button below, or L), low on the
+    // screen above where the controls come up (`bar_h`), in the bars of a wide video.
+    if super::video_lyrics::wanted(app) {
+        super::video_lyrics::paint(app, ui, rect, 104.0, now);
+    }
     let stage = named(ui.interact(rect, ui.scope_id().with("video-full-stage"), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") });
     if stage.double_clicked() {
         // The first of the two clicks paused it, or played it: back as it was.
@@ -2214,6 +2228,11 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
     let vis = super::visualizer::button(&mut right, false, app.vis.on());
     app.button_wheel.button(vis.rect, super::button_wheel::Target::Visualizer);
     super::visualizer::menu(app, &vis, true);
+    // ytm-rs-plus: and its lyrics button, for the lyrics on the video. Lit as the bar's is.
+    let lyrics_on = app.np_tab == NpTab::Lyrics && !app.no_lyrics();
+    if icon_button(&mut right, icon::MIC_VOCAL, 19.0, &crate::tr!("player-with-shortcut", action = crate::tr!("settings-lyrics"), key = "L"), lyrics_on).clicked() {
+        app.toggle_lyrics();
+    }
     right.add_space(6.0);
     // What it plays at: a video may not come as sharp as asked.
     let playing_at = app.video.as_ref().and_then(|(_, p, _)| p.as_ref()).map(crate::video::Player::height).filter(|&h| h > 0);
@@ -2692,7 +2711,7 @@ fn synced(app: &mut App, ui: &mut Ui, rect: Rect, id: &str, lyrics: &Lyrics, now
     let frame = karaoke::Frame { lyrics, key, roman, trans, roman_only: app.roman_only, t, playing, now, rect, style, accent, centered, own, fullscreen, glass_chip, quick_scroll, soft: false, copy_menu: true };
     // The view lives in `app`; the frame borrows `app` for decorations, so swap it out.
     let mut view = std::mem::take(&mut app.lyric_view);
-    let out = if karaoke::dev_off("view") { karaoke::Out { seek: None, animating: true, user_scrolling: false, active_h: 0.0, copied: None } } else { view.show(ui, frame) };
+    let out = if karaoke::dev_off("view") { karaoke::Out { seek: None, animating: true, user_scrolling: false, active_h: 0.0, copied: None, padding: 0.0 } } else { view.show(ui, frame) };
     app.lyric_view = view;
     copied_toast(app, out.copied);
     if let Some(s) = out.seek {
