@@ -15,6 +15,7 @@ player-with-shortcut = { $action } ({ $key })
 player-fit-video = Ajuster à l’écran
 player-fill-video = Remplir l’écran
 player-comments = Commentaires
+player-likes = J’aime · { $shown }
 # YouTube's graph of the parts of a song people play again, shown over the progress line.
 player-most-replayed = Les plus réécoutés
 # The time tip over the progress line, at that graph's highest part. { $time } is like 0:58.
@@ -63,6 +64,14 @@ player-pitch-semitones = { $count ->
    *[other] { $pitch } demi-tons
 }
 player-reverb-amount = Réverbération { $percent }%
+player-bass-amount = Basses +{ $percent }%
+# Ready-made sounds in the speed button's card, named as such versions of songs are online.
+player-vibe-slowed = Slowed
+player-vibe-daycore = Daycore
+player-vibe-nightcore = Nightcore
+player-vibe-sped-up = Sped up
+player-sound-saved = Enregistré pour ce titre
+player-remember-song = Mémoriser pour ce titre
 player-playing-playlist = Lecture depuis la playlist
 player-playing-album = Lecture depuis l’album
 player-playing-artist = Lecture depuis la page de l’artiste

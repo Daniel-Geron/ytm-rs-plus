@@ -93,10 +93,11 @@ fn preferred(speed: f32, pref: f32, back_to: &mut Option<f32>) -> f32 {
 }
 
 impl App {
-    /// A new speed from a key or the wheel: speed changing turns the speed button on.
+    /// A new speed from a key or the wheel: speed changing turns the speed button on. Not in a
+    /// jam or while a phone plays the music, where it wouldn't be heard (as in Settings).
     fn set_speed_from_key(&mut self, speed: f32, now: f64) {
-        if self.jam.active() {
-            self.toast(super::pages::tempo_in_jam());
+        if let Some(why) = super::pages::tempo_unused(self.jam.active(), self.phone_plays()) {
+            self.toast(why);
             return;
         }
         self.tempo_on = true;

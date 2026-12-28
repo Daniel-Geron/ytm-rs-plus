@@ -62,6 +62,7 @@ widget-hide-from-sidebar = Hide from sidebar
 widget-show-in-sidebar = Show in sidebar
 widget-pin-speed-dial = Pin to Listen again
 widget-unpin-speed-dial = Unpin from Listen again
+widget-not-interested = Not interested
 widget-show-in-folder = Show in folder
 widget-open-on-youtube = Open on YouTube
 widget-search-lyrics-genius = Search lyrics on Genius

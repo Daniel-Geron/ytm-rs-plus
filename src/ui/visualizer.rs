@@ -800,7 +800,8 @@ pub(super) fn settings_control(app: &mut App, ui: &mut Ui) {
 /// for the background behind them; Where (or With a video, while one shows) picks which.
 pub(super) fn strength(app: &App, over: bool, panel: bool) -> Option<f32> {
     let on_top = if app.shown_video().is_some() { app.vis.on_video } else { app.vis.on_cover };
-    (app.vis.on() && app.playing() && on_top == over).then_some(if panel { 0.4 } else { 1.0 })
+    // A phone's music isn't heard here: there'd be nothing to show but flat lines.
+    (app.vis.on() && app.playing() && on_top == over && !super::shell::on_phone(app)).then_some(if panel { 0.4 } else { 1.0 })
 }
 
 #[cfg(test)]
