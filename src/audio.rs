@@ -1722,7 +1722,8 @@ impl Output {
         self.device = None;
         status.remote_gone();
         let report = self.reporter(tx);
-        let Some(device) = target(card(&self.destination)) else {
+        // ytm-rs-plus: a test run (`null_audio`) is silent on a PC with speakers too.
+        let Some(device) = target(card(&self.destination)).filter(|_| !null_audio()) else {
             if !null_audio() {
                 return false;
             }
@@ -1811,6 +1812,10 @@ impl Output {
     /// default) differs from the one in use.
     fn default_changed(&mut self) -> bool {
         self.checked = Instant::now();
+        // ytm-rs-plus: a test run plays into nothing (`null_audio`) whatever devices there are.
+        if null_audio() {
+            return false;
+        }
         // Speakers playing stay till they hang up (`DeviceLost`, which pauses): mDNS
         // forgetting them for a while isn't them going.
         if self.remote.is_some() && self.device.as_ref() == Some(&self.destination.key()) {
@@ -2394,9 +2399,9 @@ impl Drop for Bridge {
     }
 }
 
-/// Dev hook: `YTM_NULL_AUDIO` plays into nothing, at the music's own speed, where there's no
-/// sound card (a test VM without one), so the position, lyrics and visualizers move as they
-/// would on speakers.
+/// Dev hook: `YTM_NULL_AUDIO` plays into nothing, at the music's own speed, so the position,
+/// lyrics and visualizers move as they would on speakers: where there's no sound card (a
+/// test VM without one), and silently where there is one (a test run on the listener's PC).
 fn null_audio() -> bool {
     std::env::var_os("YTM_NULL_AUDIO").is_some()
 }

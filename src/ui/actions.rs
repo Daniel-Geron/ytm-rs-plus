@@ -1159,8 +1159,10 @@ impl App {
         // A seek dragged when the view changed under it ends, and the cover player starts out shown.
         self.seek_drag = None;
         super::nowplaying::wake_cover_player(ctx);
-        // Windows: in one step, without winit's unthemed-frame flash.
-        if !crate::fullscreen::set(on) {
+        // Windows: in one step, without winit's unthemed-frame flash. Test runs stay
+        // off-screen, where they are, and draw full screen in the window as it is.
+        let test_run = std::env::var_os("YTM_BACKGROUND").is_some();
+        if !test_run && !crate::fullscreen::set(on) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
         }
         ctx.request_repaint();
