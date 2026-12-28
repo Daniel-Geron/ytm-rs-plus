@@ -42,8 +42,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The same runners the release job builds on.
-        os: [windows-latest, ubuntu-22.04, macos-latest]
+        # The same runners the release job builds on. ytm-rs-plus: not macOS, which the fork
+        # doesn't ship for: its runners are often too busy to start, which fails the run.
+        os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
