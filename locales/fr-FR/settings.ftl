@@ -80,7 +80,20 @@ settings-shuffle-mode-random = Hasard total
 settings-shuffle-unplayed-albums = Mélanger seulement les titres d’album non lus
 settings-shuffle-unplayed-albums-desc = Lorsque vous activez la lecture aléatoire pendant un album, seuls les titres qui n’ont pas encore commencé dans cette file sont mélangés ensuite.
 settings-smart-shuffle = Lecture aléatoire intelligente
-settings-smart-shuffle-desc = En lecture aléatoire, des titres proches de celui en cours sont glissés, un tous les trois. Ils disparaissent quand la lecture aléatoire est désactivée.
+settings-smart-shuffle-desc = Permet de passer en lecture aléatoire intelligente, qui intercale des titres similaires à un intervalle défini. Désactivée, elle retire les recommandations et laisse le bouton à 2 états.
+settings-shuffle-off = Lecture aléatoire désactivée
+settings-shuffle-tip-off = Lecture aléatoire désactivée (cliquer pour activer)
+settings-shuffle-tip-off-menu = Cliquer pour aléatoire · Clic droit pour les options
+settings-shuffle-tip-on = Lecture aléatoire activée (cliquer pour désactiver)
+settings-shuffle-tip-on-smart = Lecture aléatoire activée (cliquer pour Lecture aléatoire intelligente)
+settings-shuffle-tip-smart = Lecture aléatoire intelligente activée (cliquer pour désactiver)
+settings-smart-shuffle-interval = Intervalle de l’aléatoire intelligent
+settings-smart-shuffle-interval-desc = Nombre de titres de la file lus avant d’insérer un titre recommandé (par défaut : 3).
+settings-smart-shuffle-interval-songs =
+    { $count ->
+        [one] { $count } titre
+       *[other] { $count } titres
+    }
 settings-gapless-playback = Lecture sans coupure
 settings-gapless-playback-desc = Enchaîne les titres sans pause, pour les albums et les lives qui se suivent.
 settings-crossfade-songs = Fondu enchaîné
@@ -98,9 +111,13 @@ settings-skip-silence-desc = Si un titre se tait quelques secondes dans sa secon
 settings-keep-screen-on = Garder l’écran allumé pendant la lecture de musique
 settings-keep-screen-on-desc = Pendant la lecture d’un titre, l’application demande au système de garder l’écran allumé, comme pour un clip vidéo. Dans tous les cas, la musique empêche l’ordinateur de se mettre en veille.
 settings-double-click-play = Double-cliquer pour lire les titres
-settings-double-click-play-desc = Un simple clic sur un titre dans une liste le sélectionne au lieu de le lire ; double-cliquez pour le lire.
+settings-double-click-play-desc = Un simple clic met en surbrillance la ligne d’un titre sans passer en mode sélection ; double-cliquez (ou cliquez sur l’icône de lecture de la pochette) pour le lire. Ctrl-clic, Maj-clic ou Sélectionner permettent toujours de choisir des lignes.
 settings-queue-up-next = Lire ensuite les titres ajoutés à la file d’attente
-settings-queue-up-next-desc = Place les titres ajoutés à la file d’attente avant la suite de la playlist et de la lecture automatique, dans l’ordre où vous les ajoutez.
+settings-queue-up-next-desc = Place les titres ajoutés à la file d’attente avant la suite de la playlist et de la lecture automatique, dans l’ordre où vous les ajoutez. Si l’option est désactivée, ils sont placés avant le prochain titre de la lecture automatique, ou à la fin s’il n’y en a pas.
+settings-keep-queued-on-play = Conserver la file en lançant autre chose
+settings-keep-queued-on-play-desc = Garde les titres ajoutés via Lire ensuite ou Ajouter à la file avant la nouvelle playlist, l’album ou le titre au lieu de les effacer.
+settings-hide-disconnected-outputs = Masquer les sorties audio indisponibles
+settings-hide-disconnected-outputs-desc = Masque les sorties audio HDMI et DisplayPort déconnectées sans écran branché.
 settings-hide-explicit-songs = Masquer les titres explicites
 settings-hide-explicit-songs-desc = Retire les titres marqués E des listes, de la recherche, de la file d’attente et de la lecture automatique. Un titre en cours se termine normalement.
 settings-hidden-artists = Artistes masqués
@@ -363,6 +380,8 @@ settings-centered-search-bar = Barre de recherche centrée
 settings-centered-search-bar-desc = Place la zone de recherche au milieu de la barre supérieure, au lieu de l’afficher à côté des boutons de navigation.
 settings-artist-column = Colonne artiste dans les listes
 settings-artist-column-desc = Afficher les artistes dans leur propre colonne sur les listes larges au lieu de sous le titre.
+settings-playlist-track-numbers = Numéros de piste dans les playlists
+settings-playlist-track-numbers-desc = Affiche le numéro de position de chaque titre à gauche de sa pochette dans les playlists.
 settings-hide-covers = Masquer les pochettes
 settings-hide-covers-desc = Laisse chaque pochette comme une tuile neutre sans rien télécharger, afin que l’arrière-plan et les couleurs d’accentuation viennent du thème plutôt que du titre.
 settings-animated-background = Arrière-plan animé
@@ -383,6 +402,8 @@ settings-smooth-scrolling = Défilement fluide
 settings-smooth-scrolling-desc = Les crans de la molette glissent en douceur. Désactivé, chaque cran défile d’un coup. Les pavés tactiles défilent de la même manière dans les deux cas.
 settings-always-show-scrollbars = Toujours afficher les barres de défilement
 settings-always-show-scrollbars-desc = Affiche les barres de défilement même dans les thèmes qui les masquent.
+settings-compact-collection-actions = Actions compactes d’en-tête de playlist
+settings-compact-collection-actions-desc = Utilise des boutons icône pour Bibliothèque et Télécharger, déplace Sélectionner et Radio dans le menu, et place la recherche et Trier sur leur propre ligne au-dessus des titres.
 settings-rubber-band-scrolling = Défilement élastique
 settings-rubber-band-scrolling-desc = Une page dépasse son haut ou son bas puis revient. Désactivé, elle s’arrête à ses extrémités.
 settings-flat-background = Fond uni
@@ -394,6 +415,8 @@ settings-classic-title-bar = Barre de titre classique
 settings-classic-title-bar-desc = Des boutons de fenêtre carrés en haut à droite, au lieu d'un décrochement. Les boutons de Lecture en cours et le bouton du compte sont à côté.
 settings-up-next-beside-lyrics = À suivre à côté des paroles
 settings-up-next-beside-lyrics-desc = Dans Now playing, les boutons Paroles et File d’attente (et les touches L et Q) peuvent être activés ensemble, avec la file d’attente dans une colonne à côté des paroles. Demande une fenêtre large et un thème qui affiche la pochette à côté des paroles.
+settings-lyrics-hide-bar = Masquer la barre de lecture avec les paroles
+settings-lyrics-hide-bar-desc = Dans Lecture en cours, la barre s’escamote pendant l’affichage des paroles. Pointez le bas de la fenêtre pour la faire revenir.
 settings-pulse-with-the-music = Pulsation au rythme de la musique
 settings-pulse-with-the-music-desc = Dans les thèmes à fond animé, le décor s’agrandit au rythme de la musique.
 settings-visualizer = Visualiseur
@@ -424,7 +447,6 @@ settings-auto-mini-player-desc = Lorsque vous passez à une autre application, l
 settings-pill-mini-player = Mini-lecteur en pilule
 settings-mini-autohide = Masquer les commandes automatiquement
 settings-mini-swipe = Glisser vers un coin
-settings-mini-swipe-desc = Un glissement à deux doigts sur le pavé tactile au-dessus du mini-lecteur l’envoie dans un coin de l’écran, au lieu de changer le volume.
 settings-mini-autohide-desc = En mode paroles, la barre du haut et les commandes du lecteur se retirent, et il ne reste que les paroles. Elles reviennent quand vous pointez le mini-lecteur.
 settings-mini-next-line = Afficher la ligne de paroles suivante
 settings-mini-next-line-desc = Affiche la ligne suivante sous la ligne actuelle en plus discret lorsque les deux tiennent.
@@ -472,17 +494,15 @@ settings-app-icon-warp = Distorsion
 
 settings-stream-deck = Stream Deck
 settings-stream-deck-desc = Autorise un module Stream Deck de cet ordinateur à contrôler la lecture.
-# The heading above Aeri Link, the direct connection with Aeri on a phone. The phone's own help calls it by this name.
+settings-stream-deck-playlists = Gérer les playlists
+settings-stream-deck-playlists-desc = Autorise un plugin Stream Deck ou un autre contrôleur à lister vos playlists et à y ajouter des titres.
 settings-link-phone = Aeri sur votre téléphone
-# A name, like the app's own.
 settings-link = Aeri Link
 settings-link-desc = Écoutez sur cet ordinateur ou sur un téléphone associé, contrôlez l’un depuis l’autre et gardez-les synchronisés, sur votre réseau domestique.
 settings-link-pair = Associer un téléphone
 settings-link-pair-desc = Affiche un code à saisir sur le téléphone. Les deux appareils doivent être sur le même réseau.
 settings-link-show-code = Afficher le code
-# A notice once a phone typed the code. { $name } is the phone's name.
 settings-link-paired = { $name } est associé.
-# Under a paired phone's name: it's connected at this moment, or when it last was.
 settings-link-here-now = Connecté en ce moment
 settings-link-here-moment = Vu à l’instant
 settings-link-here-minutes =
@@ -500,41 +520,33 @@ settings-link-here-days =
         [one] Vu il y a { $count } jour
        *[other] Vu il y a { $count } jours
     }
-# The button beside a paired phone's name: it has to be paired again to connect after this.
 settings-link-forget = Oublier
-# A notice after that, when it couldn't be saved. { $name } is the phone's name.
 settings-link-not-forgotten = Impossible d’oublier { $name } définitivement : il reviendra au prochain démarrage d’Aeri.
-# The heading above the paired phones in the "Play on" menu, where a click moves the music to one.
 settings-link-your-phone = Votre téléphone
-# There, under the name of a phone that isn't connected. "It" is the phone.
 settings-link-open-there = Ouvrez-y Aeri pour vous connecter
-# There, under the name of the phone that plays, while the connection to it is lost.
 settings-link-reconnecting = Reconnexion…
-# The player bar's "Play on" button then. { $name } is the phone's name.
 settings-link-reconnecting-to = Reconnexion à { $name }…
-# A notice when the phone { $name } didn't take over the music: it plays on here.
 settings-link-not-moved = Impossible de passer la musique sur { $name }
-# A notice when the music, which plays on the phone { $name }, didn't come back to this computer.
 settings-link-not-back = Impossible de reprendre la musique depuis { $name }
-# A notice when a song that's a file on this computer was to play on the phone { $name }.
 settings-link-cant-play = { $name } ne peut pas lire les fichiers de cet ordinateur
-# In place of its title, a song that only exists on the phone { $name }, which plays it.
 settings-link-their-song = Un titre sur { $name }
-# The sources are the ones added under Playback › Sources. { $name } is the phone's name.
 settings-link-share-sources = Partager mes sources avec { $name }
 settings-link-share-sources-desc = Envoie à { $name } les adresses de vos sources, avec les clés qu’elles contiennent, par la connexion chiffrée.
-# After the line above, for sources whose address is of this computer itself.
 settings-link-share-sources-left-out =
     { $count ->
         [one] { $count } source située sur cet ordinateur n’est pas envoyée.
        *[other] { $count } sources situées sur cet ordinateur ne sont pas envoyées.
     }
-# A notice when sources arrived from the phone { $name }.
 settings-link-sources-added =
     { $count ->
         [one] { $count } source ajoutée depuis { $name }. Elle est activée, mais pas utilisée pour les téléchargements.
        *[other] { $count } sources ajoutées depuis { $name }. Elles sont activées, mais pas utilisées pour les téléchargements.
     }
+settings-link-share-plays = Partager mon historique d’écoute avec { $name }
+settings-link-share-plays-desc = Envoie vos écoutes à { $name } et reçoit les siennes via la connexion chiffrée. Désactivé tant que vous ne l’activez pas ici et sur { $name }, car deux historiques fusionnés sont difficiles à séparer.
+settings-link-sync = Synchroniser maintenant
+settings-link-sync-desc = Envoie aux téléphones ce qui a changé ici et demande ce qui a changé là-bas immédiatement, sans attendre.
+settings-link-sync-done = Tout ce qui se synchronise a été vérifié et transmis aux téléphones.
 settings-lastfm-connected = Les écoutes sont scrobblées sur le profil de { $name }.
 settings-lastfm-allow = Autorisez Aeri sur la page Last.fm ouverte dans votre navigateur.
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
@@ -593,7 +605,7 @@ settings-window-on-top-desc = La fenêtre principale reste au-dessus des autres.
 settings-open-on = Page au démarrage
 settings-open-on-desc = Page affichée au démarrage. Les onglets de la bibliothèque nécessitent une connexion, sauf Téléchargements. Sans connexion, l’accueil s’ouvre.
 settings-home = Accueil
-settings-close-to-tray-desc-linux = Garde une icône dans la zone de notification. × masque la fenêtre et laisse la musique jouer. Cliquez sur l’icône pour afficher ou masquer la fenêtre, ou utilisez son menu pour l’afficher, la masquer ou quitter. Sur certains bureaux, comme GNOME, un clic ouvre le menu. Un clic sur le titre dans les commandes multimédias du système réaffiche aussi la fenêtre. Ctrl+Q quitte l’application.
+settings-close-to-tray-desc-linux = Garde une icône dans la zone de notification. × masque la fenêtre et laisse la musique jouer. Cliquez sur l’icône pour afficher ou masquer la fenêtre, ou utilisez son menu pour l’afficher, la masquer ou quitter. Sur certains bureaux, comme GNOME, un clic ouvre le menu. La molette sur l’icône règle le volume lorsque le bureau la transmet. Un clic sur le titre dans les commandes multimédias du système réaffiche aussi la fenêtre. Ctrl+Q quitte l’application.
 settings-close-to-tray-desc = Garde une icône dans la zone de notification. × masque la fenêtre et laisse la musique jouer. Cliquez sur l’icône pour afficher ou masquer la fenêtre, ou faites un clic droit pour la masquer, l’afficher ou quitter.
 settings-close-to-tray = Fermer vers la zone de notification
 settings-autostart = Ouvrir à la connexion
@@ -735,7 +747,6 @@ settings-dns-cloudflare = Cloudflare (1.1.1.1)
 settings-dns-google = Google (8.8.8.8)
 settings-dns-address = URL DNS via HTTPS
 settings-dns-custom-note = Adresse de n’importe quel serveur DNS via HTTPS conforme à la RFC 8484 (https://).
-# Under the DNS URL, when it isn't a valid DoH address.
 settings-dns-not-an-address = ce n’est pas une URL DNS via HTTPS, comme https://1.1.1.1/dns-query
 settings-dns-scheme = utilisez une adresse https://
 settings-dns-no-host = l’adresse doit contenir un nom d’hôte
@@ -759,6 +770,7 @@ settings-audio-cache-limit = Espace pour les titres lus
 # How much the songs kept on disk take up, of the most they may. { $used } and { $limit } are sizes, such as 312 MB and 2 GB.
 settings-audio-cache-used = { $used } sur { $limit } utilisés
 settings-history = Conserver l’historique d’écoute
+settings-history-desc = Note ce que vous écoutez et combien vous en entendez, pour vos statistiques. Cela reste sur cet ordinateur et n’est envoyé nulle part. Désactivé, rien de nouveau n’est noté.
 settings-history-data = Historique d’écoute
 settings-clear-history = Effacer l’historique
 settings-export-history = Exporter l’historique

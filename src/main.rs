@@ -40,6 +40,7 @@ mod images;
 mod jam;
 mod japanese;
 mod innertube;
+mod h264;
 mod jsc;
 mod heatmap;
 mod history;
@@ -335,6 +336,10 @@ fn main() -> eframe::Result {
                 backdrop::prepare(h);
                 // eframe sets only the small icon; the taskbar button wants the big one.
                 appicon::set_window_icon(appicon::get(appicon::load(backend.data_dir())));
+            }
+            #[cfg(target_os = "linux")]
+            if let Some(window) = cc.winit_window().map(Arc::downgrade) {
+                fullscreen::set_linux_shape(move |rect| window.upgrade().is_some_and(|w| w.set_input_region(rect).is_ok()));
             }
             #[cfg(target_os = "macos")]
             if let Ok(h) = raw_window_handle::HasWindowHandle::window_handle(cc)

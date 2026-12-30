@@ -6,6 +6,7 @@ player-time-show-left = { $time }. Afficher le temps restant
 player-time-show-length = { $time }. Afficher la durée du titre
 # For screen readers, a song marked E: { $title } is its title.
 player-song-explicit = { $title }, Explicite
+player-live = EN DIRECT
 
 # From the interface-wide catalog (#228).
 player-full-screen = Plein écran
@@ -65,7 +66,6 @@ player-pitch-semitones = { $count ->
 }
 player-reverb-amount = Réverbération { $percent }%
 player-bass-amount = Basses +{ $percent }%
-# Ready-made sounds in the speed button's card, named as such versions of songs are online.
 player-vibe-slowed = Slowed
 player-vibe-daycore = Daycore
 player-vibe-nightcore = Nightcore
@@ -76,6 +76,11 @@ player-playing-playlist = Lecture depuis la playlist
 player-playing-album = Lecture depuis l’album
 player-playing-artist = Lecture depuis la page de l’artiste
 player-playing-podcast = Lecture depuis le podcast
+player-playing-library = Lecture depuis la bibliothèque
+player-playing-search = Lecture depuis la recherche
+player-playing-radio = Lecture depuis la radio
+player-playing-from = Lecture depuis
+player-reshuffle = Remélanger
 player-shuffle-on = Activer la lecture aléatoire
 player-shuffle-off = Désactiver la lecture aléatoire
 player-repeat-off = Désactiver la répétition
