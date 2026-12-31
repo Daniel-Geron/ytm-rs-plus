@@ -217,6 +217,10 @@ pub struct AudioStatus {
     spectrum: spectrum::Bars,
     wave: spectrum::Wave,
     spectrum_on: AtomicBool,
+    /// ytm-rs-plus: the sound for the MilkDrop visualizer (see `spectrum::Pcm`), kept only
+    /// while it shows.
+    pub pcm: spectrum::Pcm,
+    pcm_on: AtomicBool,
     /// Set once when the mixer is made, also for songs prepared on other threads.
     mixer_rate: std::sync::OnceLock<rodio::SampleRate>,
     /// How far the output device runs behind the decoder (its buffer), in ms.
@@ -676,6 +680,8 @@ struct Meter<S> {
     smooth: f32,
     /// Set up the first time the visualizer is on for this song.
     spectrum: Option<spectrum::Spectrum>,
+    /// The MilkDrop visualizer's frame being put together (see `spectrum::Pcm::push`).
+    pcm_frame: [f32; 2],
     tail: Option<SeekTail>,
     /// Which channel of its frame the next sample out is.
     phase: usize,
@@ -692,7 +698,7 @@ impl<S: rodio::Source> Meter<S> {
         let mut m = Self {
             inner, status, norm: Arc::new(AtomicU32::new(1f32.to_bits())), cur_norm: 1.0, norm_alpha: 1.0,
             fade_out, seen_out: 0, ramp: None, bass, bass_alpha, gate: None, aborted: false,
-            pause, pause_step: 0.0, instant_step: 0.0, seen_silenced, acc: 0.0, n: 0, smooth: 0.0, spectrum: None, tail: None, phase: 0,
+            pause, pause_step: 0.0, instant_step: 0.0, seen_silenced, acc: 0.0, n: 0, smooth: 0.0, spectrum: None, pcm_frame: [0.0; 2], tail: None, phase: 0,
         };
         m.pause_step = 1.0 / m.samples(PAUSE_FADE_MS) as f32;
         m.instant_step = 1.0 / m.samples(INSTANT_FADE_MS) as f32;
@@ -824,6 +830,9 @@ impl<S: rodio::Source> Iterator for Meter<S> {
         if self.seen_out == 0 && self.status.spectrum_on.load(Ordering::Relaxed) {
             let inner = &self.inner;
             self.spectrum.get_or_insert_with(|| spectrum::Spectrum::new(inner.sample_rate().get(), inner.channels().get())).push(s, &self.status.spectrum, &self.status.wave);
+        }
+        if self.seen_out == 0 && self.status.pcm_on.load(Ordering::Relaxed) {
+            self.status.pcm.push(s, self.phase, self.inner.channels().get() as usize, &mut self.pcm_frame);
         }
         self.acc += s * s;
         self.n += 1;
@@ -960,6 +969,11 @@ impl AudioHandle {
     /// Whether the visualizer's bars are measured (Settings â€º Appearance â€º Visualizer).
     pub fn set_spectrum(&self, on: bool) {
         self.status.spectrum_on.store(on, Ordering::Relaxed);
+    }
+
+    /// ytm-rs-plus: whether the sound is kept for the MilkDrop visualizer.
+    pub fn set_pcm(&self, on: bool) {
+        self.status.pcm_on.store(on, Ordering::Relaxed);
     }
 
     /// Whether pausing fades out and playing again fades back in; off, both are instant.

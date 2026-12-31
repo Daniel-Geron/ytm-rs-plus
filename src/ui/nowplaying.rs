@@ -321,7 +321,7 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
         // On the content: the player bar covers the backdrop below it, unless it has slid
         // away for the lyrics (Hide the player bar in lyrics). Full screen has no bar.
         let area = rect.with_max_y(rect.bottom() - app.np_bar_height());
-        super::visualizer::paint(app, &painter, area, k);
+        super::visualizer::paint(app, &painter, area, k, false, 0.0);
     }
 }
 
@@ -1741,7 +1741,7 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
     }
     if let Some(k) = super::visualizer::strength(app, true, app.np_tab != NpTab::Art) {
         let painter = ui.painter().clone();
-        super::visualizer::paint(app, &painter, art, k);
+        super::visualizer::paint(app, &painter, art, k, true, radius);
     }
     if cs.opacity < 1.0 {
         ui.multiply_opacity(1.0 / cs.opacity.max(0.01));
@@ -2022,7 +2022,7 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
     // With a video › On the video: over it as over the cover, under its buttons.
     if let Some(k) = super::visualizer::strength(app, true, lyrics_beside || side) {
         let painter = ui.painter().clone();
-        super::visualizer::paint(app, &painter, picture, k);
+        super::visualizer::paint(app, &painter, picture, k, true, radius.nw as f32);
     }
     // ytm-rs-plus: the lyrics on it, where they don't go beside it; over the visualizer, and
     // before its click, which keeps playing and pausing it.
@@ -2205,7 +2205,7 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
     // With a video › Behind the video: in its black bars, where it has any.
     if let Some(k) = super::visualizer::strength(app, false, false) {
         let painter = ui.painter().clone();
-        super::visualizer::paint(app, &painter, rect, k);
+        super::visualizer::paint(app, &painter, rect, k, false, 0.0);
     }
     match &frame {
         Some(tex) => {
@@ -2216,7 +2216,7 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
     // With a video › On the video: over what's on screen of it (filling, its edges are off).
     if let Some(k) = super::visualizer::strength(app, true, false) {
         let painter = ui.painter().clone();
-        super::visualizer::paint(app, &painter, picture.intersect(rect), k);
+        super::visualizer::paint(app, &painter, picture.intersect(rect), k, true, 0.0);
     }
     // ytm-rs-plus: the lyrics, with the Lyrics tab on (its button below, or L), low on the
     // screen above where the controls come up (`bar_h`), in the bars of a wide video.

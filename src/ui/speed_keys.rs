@@ -125,19 +125,32 @@ impl App {
         self.speed_keys.flash = Some((self.vis.name(), now));
     }
 
+    /// B and Shift+B: MilkDrop's next preset, or the one before, its name shown for a moment.
+    fn step_milkdrop(&mut self, forward: bool, now: f64) {
+        if self.vis.milk_on()
+            && let Some(name) = self.vis.milk.step(forward)
+        {
+            self.speed_keys.flash = Some((name, now));
+        }
+    }
+
     /// The keys, when nothing else has the keyboard (no text box, menu or dialog).
     pub(super) fn speed_keys(&mut self, ctx: &egui::Context, now: f64) {
-        let vis: Vec<bool> = ctx.input(|i| {
+        let vis: Vec<(Key, bool)> = ctx.input(|i| {
             i.events
                 .iter()
                 .filter_map(|e| match e {
-                    Event::Key { key: Key::V, pressed: true, repeat: false, modifiers, .. } if modifiers.is_none() || modifiers.matches_exact(egui::Modifiers::SHIFT) => Some(!modifiers.shift),
+                    Event::Key { key: key @ (Key::V | Key::B), pressed: true, repeat: false, modifiers, .. } if modifiers.is_none() || modifiers.matches_exact(egui::Modifiers::SHIFT) => Some((*key, !modifiers.shift)),
                     _ => None,
                 })
                 .collect()
         });
-        for forward in vis {
-            self.step_visualizer(forward, now);
+        for (key, forward) in vis {
+            if key == Key::V {
+                self.step_visualizer(forward, now);
+            } else {
+                self.step_milkdrop(forward, now);
+            }
         }
         if !self.speed_keys.on {
             return;

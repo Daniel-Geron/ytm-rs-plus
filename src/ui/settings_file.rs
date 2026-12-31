@@ -46,7 +46,8 @@ pub const KEYS: &[&str] = &[
     "mini_all_spaces", "mini_lyrics", "mini_translation", "mini_next_line", "mini_lyrics_autohide", "mini_scroll_action", "mini_cover_bg", "mini_pill_extended", "mini_pill_snap", "mini_cover_blur",
     "mini_cover_opacity", "mini_pill_opacity",
     // In this fork: ThemeSong's colors and visualizers, Video Speed Controller's keys
-    "accent_saturation", "accent_brightness", "dynamic_pages", "visualizer_variants", "visualizer_on_cover", "visualizer_on_video", "speed_keys",
+    "accent_saturation", "accent_brightness", "dynamic_pages", "visualizer_variants", "visualizer_on_cover", "visualizer_on_video", "visualizer_milk_secs",
+    "visualizer_milk_kinds_off", "speed_keys",
     "speed_step", "speed_preferred", "speed_skip", "speed_remember", "speed_show",
     // Updates and Discord
     "auto_update", "update_channel", "discord_enabled", "discord",
@@ -58,13 +59,13 @@ const NUMBERS: &[&str] = &[
     "smart_shuffle_every", "volume_step", "video_quality", "crossfade_secs", "balance", "bg_speed", "bg_brightness", "lyric_offset", "lyric_trim_word",
     "lyric_trim_line", "lyric_scale", "lyric_deco_scale", "mini_cover_blur", "mini_cover_opacity", "mini_pill_opacity",
     "ratings_unlike_hold_ms", "audio_cache_gb", "sing_level", "accent_saturation", "accent_brightness", "speed_step", "speed_preferred",
-    "speed_skip",
+    "speed_skip", "visualizer_milk_secs",
 ];
 /// The preferences saved as a word or a short line of text.
 const TEXT: &[&str] = &[
     "shuffle_mode", "normalize", "crossfade_style", "crossfeed", "reverb_room", "content_language", "content_country", "start_page", "download_lyrics",
     "download_format", "language", "appearance", "custom_accent", "theme", "font", "lyric_providers", "lyric_lang", "lyric_fallback_lang", "lyric_skip_languages", "lyric_skip_romanization", "lyric_weight",
-    "lyric_look", "lyric_font", "mini_scroll_action", "update_channel", "sing_model", "visualizer",
+    "lyric_look", "lyric_font", "mini_scroll_action", "update_channel", "sing_model", "visualizer", "visualizer_milk_kinds_off",
 ];
 /// No text preference comes close to this long.
 const MAX_TEXT: usize = 1000;
@@ -376,7 +377,7 @@ mod tests {
 
     #[test]
     fn every_preference_is_one_the_app_saves() {
-        let sources = [include_str!("mod.rs"), include_str!("ratings.rs"), include_str!("mini.rs"), include_str!("lyric_prefs.rs"), include_str!("visualizer.rs"), include_str!("speed_keys.rs")].concat();
+        let sources = [include_str!("mod.rs"), include_str!("ratings.rs"), include_str!("mini.rs"), include_str!("lyric_prefs.rs"), include_str!("visualizer.rs"), include_str!("milkdrop.rs"), include_str!("speed_keys.rs")].concat();
         for k in KEYS {
             assert!(sources.contains(&format!("\"{k}\"")), "{k} isn't one of the app's settings");
         }

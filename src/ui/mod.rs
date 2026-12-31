@@ -33,6 +33,7 @@ mod karaoke;
 mod lists;
 mod lyric_prefs;
 mod lyrics_ask;
+mod milkdrop;
 mod mini;
 mod move_downloads;
 mod notes;
@@ -1598,6 +1599,8 @@ impl App {
             self.spectrum_running = running;
             self.spectrum_setting = self.vis.on();
         }
+        // ytm-rs-plus: MilkDrop takes the sound itself, not bars.
+        self.audio.set_pcm(running && self.vis.milk_on());
     }
 
     pub fn new(
@@ -3170,6 +3173,7 @@ impl eframe::App for App {
         comments::sweep_gifs();
         self.ask_lyrics(ctx);
         self.sync_spectrum();
+        self.vis.milk.tidy(ctx);
         // Nothing takes a video's frames now, while its decoder would go on working in bursts.
         if self.window_hidden || self.mini.busy() {
             self.drop_cover_clip(now);
@@ -3796,6 +3800,9 @@ impl eframe::App for App {
         self.settle_now();
         self.listening.quit();
         self.phones.quit(self.backend.data_dir());
+        if let Some(gl) = gl {
+            self.vis.milk.destroy(gl);
+        }
         if let (Some(bg), Some(gl)) = (&self.bg, gl) {
             bg.destroy(gl);
             crate::shader::destroy_glass(gl);

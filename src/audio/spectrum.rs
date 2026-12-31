@@ -5,7 +5,7 @@
 //! rate. Runs only while the visualizer is on (see `Meter`).
 
 use std::f32::consts::PI;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 pub const BARS: usize = 48;
 /// Mono samples in the waveform the Wavy visualizer draws: every 2nd frame of the last
@@ -41,6 +41,60 @@ impl<const N: usize> Default for Atoms<N> {
 impl<const N: usize> Atoms<N> {
     pub fn read(&self) -> [f32; N] {
         std::array::from_fn(|i| f32::from_bits(self.0[i].load(Ordering::Relaxed)))
+    }
+}
+
+/// Stereo frames kept for the MilkDrop visualizer: ~170 ms at 48 kHz, so a frame the UI is
+/// late with still finds what played since the last.
+pub const PCM_FRAMES: usize = 8192;
+
+/// ytm-rs-plus: the sound itself, for the MilkDrop visualizer (projectM takes samples, not
+/// bars): the last `PCM_FRAMES` frames played, interleaved left and right (f32 bits), and
+/// how many frames were ever written. Filled only while MilkDrop shows.
+pub struct Pcm {
+    buf: Box<[AtomicU32]>,
+    written: AtomicU64,
+}
+
+impl Default for Pcm {
+    fn default() -> Self {
+        Self { buf: (0..PCM_FRAMES * 2).map(|_| AtomicU32::new(0)).collect(), written: AtomicU64::new(0) }
+    }
+}
+
+impl Pcm {
+    /// One interleaved sample in: channel `channel` of a frame of `channels`. The first two of
+    /// each frame are kept (a mono one twice), the frame going in with its last sample.
+    pub fn push(&self, s: f32, channel: usize, channels: usize, frame: &mut [f32; 2]) {
+        if channel < 2 {
+            frame[channel] = s;
+        }
+        if channel + 1 < channels {
+            return;
+        }
+        if channels == 1 {
+            frame[1] = frame[0];
+        }
+        // One writer: the song playing (one fading out doesn't write).
+        let n = self.written.load(Ordering::Relaxed);
+        let i = (n % PCM_FRAMES as u64) as usize * 2;
+        self.buf[i].store(frame[0].to_bits(), Ordering::Relaxed);
+        self.buf[i + 1].store(frame[1].to_bits(), Ordering::Relaxed);
+        self.written.store(n + 1, Ordering::Release);
+    }
+
+    /// The frames written since `from` (a count from an earlier call; at most the newest
+    /// `PCM_FRAMES` of them) into `out`, interleaved; and the count to pass next time.
+    #[cfg_attr(not(projectm), allow(dead_code))]
+    pub fn read_since(&self, from: u64, out: &mut Vec<f32>) -> u64 {
+        let to = self.written.load(Ordering::Acquire);
+        out.clear();
+        for n in from.max(to.saturating_sub(PCM_FRAMES as u64)).min(to)..to {
+            let i = (n % PCM_FRAMES as u64) as usize * 2;
+            out.push(f32::from_bits(self.buf[i].load(Ordering::Relaxed)));
+            out.push(f32::from_bits(self.buf[i + 1].load(Ordering::Relaxed)));
+        }
+        to
     }
 }
 
@@ -182,6 +236,35 @@ mod tests {
         (0..WINDOW).for_each(|n| s.push(if n < WINDOW / 2 { 0.5 } else { -0.5 }, &out, &wave));
         let w = wave.read();
         assert_eq!((w[0], w[WAVE - 1]), (0.5, -0.5));
+    }
+
+    #[test]
+    fn milkdrop_gets_stereo_frames_and_only_the_newest() {
+        let pcm = Pcm::default();
+        let mut frame = [0.0; 2];
+        // Stereo: left and right as they come.
+        for (s, ch) in [(0.1, 0), (0.2, 1), (0.3, 0), (0.4, 1)] {
+            pcm.push(s, ch, 2, &mut frame);
+        }
+        let mut out = Vec::new();
+        let at = pcm.read_since(0, &mut out);
+        assert_eq!((at, out.as_slice()), (2, [0.1, 0.2, 0.3, 0.4].as_slice()));
+        // Nothing new: nothing read.
+        assert_eq!(pcm.read_since(at, &mut out), 2);
+        assert!(out.is_empty());
+        // Mono doubles up; 5.1 keeps its front left and right.
+        pcm.push(0.5, 0, 1, &mut frame);
+        for (ch, s) in [0.6, 0.7, 0.0, 0.0, 0.0, 0.0].into_iter().enumerate() {
+            pcm.push(s, ch, 6, &mut frame);
+        }
+        pcm.read_since(at, &mut out);
+        assert_eq!(out, [0.5, 0.5, 0.6, 0.7]);
+        // Far behind: only the last ring's worth.
+        for _ in 0..PCM_FRAMES + 10 {
+            pcm.push(1.0, 0, 1, &mut frame);
+        }
+        let to = pcm.read_since(0, &mut out);
+        assert_eq!((to, out.len()), (4 + PCM_FRAMES as u64 + 10, PCM_FRAMES * 2));
     }
 
     #[test]

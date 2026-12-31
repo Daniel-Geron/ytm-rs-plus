@@ -8675,6 +8675,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "bytes",
+ "cc",
  "chacha20poly1305",
  "cpal",
  "crc32fast",

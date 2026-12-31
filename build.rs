@@ -5,6 +5,7 @@ fn main() {
     locales();
     lastfm_key();
     lyrics_key();
+    projectm();
     // Recognize song's Core Audio tap is macOS 14.2 on: weakly, so the app still starts on
     // older macOS, which it checks before tapping.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
@@ -74,6 +75,110 @@ fn masked(text: &str) -> String {
     let pad: Vec<u8> = (0..text.len()).map(|i| seed.hash_one(i) as u8).collect();
     let masked: Vec<u8> = text.bytes().zip(&pad).map(|(a, b)| a ^ b).collect();
     format!("Some((&{masked:?}, &{pad:?}))")
+}
+
+// ytm-rs-plus: the MilkDrop visualizer's engine, projectM (vendor/projectm, LGPL-2.1), built
+// into the Windows build. projectM's own CMake build wants CMake and vcpkg; its sources
+// compile as they are with the C++ compiler Rust already uses, given the headers
+// vendor/projectm/update.py generated. The build script reruns for any of its inputs
+// (a locale, a theme), so the libraries are kept in OUT_DIR and rebuilt only when
+// vendor/projectm or the flags here change. Elsewhere there's no MilkDrop (`cfg(projectm)`).
+fn projectm() {
+    println!("cargo::rustc-check-cfg=cfg(projectm)");
+    // YTM_NO_PROJECTM=1 builds without it, as other systems do (MilkDrop isn't offered).
+    println!("cargo:rerun-if-env-changed=YTM_NO_PROJECTM");
+    let var = |name| std::env::var(name).unwrap_or_default();
+    if var("CARGO_CFG_TARGET_OS") != "windows" || var("CARGO_CFG_TARGET_ENV") != "msvc" || !var("YTM_NO_PROJECTM").is_empty() {
+        return;
+    }
+    let root = std::path::Path::new(&var("CARGO_MANIFEST_DIR")).join("vendor/projectm");
+    println!("cargo:rerun-if-changed={}", root.display());
+    let out = std::path::PathBuf::from(var("OUT_DIR"));
+    let lib = root.join("src/libprojectM");
+    let mut sources = Vec::new();
+    for dir in [lib.clone(), root.join("generated"), root.join("vendor/hlslparser/src"), root.join("vendor/glad/src"), root.join("vendor/stb_image"), root.join("vendor/projectm-eval/projectm-eval")] {
+        sources_in(&dir, &mut sources);
+    }
+    sources.push(root.join("ytm-rs-shim.cpp"));
+    sources.sort();
+    // What the libraries are built from: every file's path, size and time, and this
+    // function's flags (bump FLAGS when they change).
+    const FLAGS: u32 = 1;
+    let stamp = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        FLAGS.hash(&mut h);
+        var("PROFILE").hash(&mut h);
+        let mut all = Vec::new();
+        files_in(&root, &mut all);
+        all.sort();
+        for p in &all {
+            let meta = std::fs::metadata(p).unwrap();
+            (p, meta.len(), meta.modified().ok()).hash(&mut h);
+        }
+        format!("{:016x}", h.finish())
+    };
+    let stamp_path = out.join("projectm.stamp");
+    let built = ["projectm_cpp.lib", "projectm_c.lib"].iter().all(|l| out.join(l).exists());
+    if !built || std::fs::read_to_string(&stamp_path).ok().as_deref() != Some(stamp.as_str()) {
+        let includes = [
+            root.join("generated"),
+            root.join("src/api/include"),
+            root.join("src"),
+            lib.clone(),
+            lib.join("Renderer"),
+            lib.join("MilkdropPreset"),
+            lib.join("UserSprites"),
+            root.join("vendor"),
+            root.join("vendor/glad/include"),
+            root.join("vendor/hlslparser/src"),
+            root.join("vendor/stb_image"),
+            root.join("vendor/projectm-eval"),
+            root.join("vendor/projectm-eval/projectm-eval/api"),
+        ];
+        let base = || {
+            let mut b = cc::Build::new();
+            b.includes(&includes).warnings(false).cargo_metadata(false).flag("/w");
+            for d in ["NOMINMAX", "WIN32_LEAN_AND_MEAN", "STBI_NO_DDS", "PROJECTM_STATIC_DEFINE", "PROJECTM_CXX_STATIC_DEFINE"] {
+                b.define(d, None);
+            }
+            b.define("PRJM_F_SIZE", "8");
+            b
+        };
+        let (cpp, c): (Vec<_>, Vec<_>) = sources.iter().partition(|p| p.extension().is_some_and(|e| e == "cpp"));
+        // libprojectM's own CMake force-includes config.h into its C++ (features.cmake).
+        base().cpp(true).std("c++17").flag("/EHsc").flag("/GR").flag("/FIconfig.h").files(cpp).compile("projectm_cpp");
+        // projectm-eval as its CMake builds it: fast math in optimized builds.
+        let mut cb = base();
+        if var("PROFILE") == "release" {
+            cb.flag("/fp:fast");
+        }
+        cb.files(c).compile("projectm_c");
+        std::fs::write(&stamp_path, &stamp).unwrap();
+    }
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=projectm_cpp");
+    println!("cargo:rustc-link-lib=static=projectm_c");
+    println!("cargo:rustc-link-lib=opengl32");
+    println!("cargo:rustc-cfg=projectm");
+}
+
+/// The C and C++ files under `dir`, at any depth.
+fn sources_in(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let mut all = Vec::new();
+    files_in(dir, &mut all);
+    out.extend(all.into_iter().filter(|p| p.extension().is_some_and(|e| e == "c" || e == "cpp")));
+}
+
+fn files_in(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            files_in(&p, out);
+        } else {
+            out.push(p);
+        }
+    }
 }
 
 // Embed every built-in theme (assets/themes/presets/<id>.json) as a table of id and text.

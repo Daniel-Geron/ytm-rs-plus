@@ -169,6 +169,8 @@ tokio = { version = "1.53.2", features = ["test-util"] }
 
 [build-dependencies]
 winresource = "0.1.31"
+# ytm-rs-plus: builds projectM (the MilkDrop visualizer) into the Windows build: see build.rs.
+cc = "1.6"
 
 # egui's text layout with one change for right-to-left text (#141): see the ytm-rs notes
 # in vendor/epaint/src/text/text_layout.rs. Emoji (😀, ❤️, 1️⃣) are drawn by a color emoji

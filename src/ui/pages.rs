@@ -5630,6 +5630,7 @@ fn settings_shortcuts(ui: &mut Ui) {
             (tr!("settings-shortcut-speed-preferred"), &["G"]),
             (tr!("settings-shortcut-skip"), &["Z / X"]),
             (tr!("settings-shortcut-visualizer"), &["V"]),
+            (tr!("settings-shortcut-milkdrop"), &["B"]),
             (tr!("settings-shortcut-command-palette"), &[tr!("settings-ctrl"), "K"]),
             (tr!("settings-search"), &[tr!("settings-ctrl"), "F"]),
             (tr!("settings-shortcut-find-in-list"), &[tr!("settings-ctrl"), tr!("settings-shift"), "F"]),
