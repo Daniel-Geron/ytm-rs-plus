@@ -1,0 +1,8 @@
+#pragma once
+
+/* #undef USE_GLES */
+#define PROJECTM_USE_THREADS 0
+#define VERSION "4.2.0"
+/* #undef PROJECTM_FILESYSTEM_USE_BOOST */
+#define PROJECTM_FILESYSTEM_NAMESPACE std
+#define PROJECTM_FILESYSTEM_INCLUDE <filesystem>
