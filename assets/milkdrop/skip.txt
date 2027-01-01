@@ -1,0 +1,882 @@
+# Presets make_pack.py leaves out of presets.bin: one path a line, without .milk, exactly
+# as it is (a few end in a space).
+#
+# Those that flash the whole screen, found by the app's YTM_MILK_SCAN dev hook
+# (src/ui/milkdrop.rs), which plays each preset to made-up dance music and measures the
+# frame's relative luminance 60 times a second over 3 s: more than three flashes in a second
+# over the whole frame (WCAG's general flash threshold, swings of 10% or more each way), swings
+# of 25% or more twice a second or more often, or half of the frame strobing, 7 times a second
+# or more.
+# Flashing (872):
+Dancer/Aurora/Jc - Crystal Shards
+Dancer/Blobby Mirror/AdamFX 2 Geiss - Mash-Up Sphere Xibit Graffiti Warp me Oval Interprise4
+Dancer/Blobby Mirror/cope - nibbler in an oil spill - once again, remote murder techniques nz+ psanquin panguin
+Dancer/Blobby Mirror/cope - nibbler in an oil spill - once again, remote murder techniques nz+ psanquin panguin coin
+Dancer/Blobby Mirror/flexi +  suksma + goody + fed + other artists - blarfff (throwing up cubes)
+Dancer/Blobby Mirror/suksma - deconstrue orbaet
+Dancer/Blobby/suksma - bounce shape exp 4 2 - gastrics bizzartre' outrare
+Dancer/Blobby/suksma - breaking the beam only to hump the tower
+Dancer/Blobby/suksma - breaking the beam only to hump the tower --- Isosceles edit
+Dancer/Blobby/suksma - floresiensis
+Dancer/Blobby/suksma - my face is black pus - more roosta additive shapes
+Dancer/Comet Mirror/EVET - Zion Matrix
+Dancer/Comet Mirror/EoS + Phat - chasers 11 sentinel C_poltergeist_Blue_mix nz+ absolute darkness making good on promises of pure evil
+Dancer/Comet Mirror/EoS + Phat - chasers 11 sentinel C_poltergeist_Blue_mix nz+ absolute darkness making good zifu aoman di zisha
+Dancer/Comet Mirror/EoS + Phat - chasers 17 sentinels ghoul - nz+ ihavenothingtoffal camp hell
+Dancer/Comet Mirror/ShadowHarlequin - Dancing Petals (glitch mix) - [EoS + Phat - chasers 11 sentinel C]
+Dancer/Comet Mirror/Tripgnosis - Goldwings
+Dancer/Comet Mirror/Tripgnosis - Goldwings nz+
+Dancer/Glowsticks Mirror/$$$ Royal - Mashup (422)
+Dancer/Glowsticks Mirror/$$$ Royal - Mashup (61)
+Dancer/Glowsticks Mirror/278
+Dancer/Glowsticks Mirror/EoS - angleform 2_Phat_Decay_Edit_v2Throw_water_v2
+Dancer/Glowsticks Mirror/EoS - angleform 2_Phat_Decay_Edit_v4
+Dancer/Glowsticks Mirror/LuxXx - Stickflower I
+Dancer/Glowsticks/Tripgnosis - Acid Overload
+Dancer/Glowsticks/Tripgnosis - Full-on Trippin
+Dancer/Glowsticks/Tripgnosis - Glowstix unfocused acid overload
+Dancer/Infect/LuxXx - Spiral Rainbow Sludge (tom's squidge mix tribute)
+Dancer/Infect/afunction knegatson windpissinglistening
+Dancer/Infect/amandio c - iterative - orbits 2 i am ingrate tear the life from you, you already dead
+Dancer/Jello Mirror/EVET - Hyperscopes - Hyperspace - kaleidoscope
+Dancer/Jello Mirror/martin - Geiss - Psychotic Roulette
+Dancer/Lasers/348
+Dancer/Lasers/349
+Dancer/Lasers/Blendin to myself AdamFX Twist 2 martin - glassball dance with Cope b
+Dancer/Lasers/Roosta  - Bursting
+Dancer/Lasers/Roosta  - Bursting Flood meds ye olde rotgasm
+Dancer/Lasers/Roosta  - Bursting Flood meds ye olde rotgasm nz
+Dancer/Lasers/suksma - she bent over, i watched
+Dancer/Lasers/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit02
+Dancer/Murky Mirror/martin - elusive impressions mix2 - flacc mess mirror3
+Dancer/Murky Mirror/martin - elusive impressions mix2 - flacc mess roam3
+Dancer/Murky Mirror/xtramartin (278)
+Dancer/Murky/EVET - Ball Lightning 1
+Dancer/Nexus Mirror/EoS - ascopic e fast
+Dancer/Orbit Mirror/Phat + EoS - destroy me c - spher nz+
+Dancer/Serpent/cope - ants on acid orchestrate chaos - flx roam i hate myself
+Dancer/Serpent/shifter - bronchiole (EoS+Phat edit) tethered web nz+ shale pignth
+Dancer/Shapes/suksma + aderassi orb hexcollie - status quo burial at sea
+Dancer/Shapes/suksma - 411-laepsy
+Dancer/Shapes/suksma - dash head 'gainst elemetaries aemborael aeurael 'xpectre nz+ pstrobqroptiq2 seclewd
+Dancer/Shapes/suksma - fiShbRaiN - white sceam firefly - viscious twoward toanes
+Dancer/Shapes/suksma - separation of lurch and hate
+Dancer/Swarm/martin - lock and release
+Dancer/Tree Branch/shifter - robotopia v2 fuck you
+Dancer/Wake Mirror/suksma - yin - 395 - Artificial Inspiration (brainstorming - outward) + martin - elephant mating
+Dancer/Wake Mirror/suksma - yin - 395 - Artificial Inspiration (brainstorming - outward) + martin - elephant mating - shf 2
+Dancer/Wake Mirror/suksma - yin - 395 - Artificial Inspiration (brainstorming - outward) + martin - elephant mating - shf thanks
+Dancer/Wake Mirror/suksma - yin - 395 - Artificial Inspiration (brainstorming - outward) + martin - elephant mating - shf thanks nz+ SWAEYY!!!!
+Dancer/Wake Mirror/suksma - yin - 395 - Artificial Inspiration (brainstorming - outward) + martin - elephant mating - shf thanks2
+Dancer/Wake/va ultramix2 - 50 fingre42
+Dancer/Wake/widest swing please don't exclude me from your metatronic monogamaniacal mbo mbun ad mbigre vawe
+Dancer/Wake/widest swing zero-sum
+Dancer/Wake/widest swing zero-sum bakery
+Dancer/Wake/widest swing zero-sum parental misguided missel
+Dancer/Whirl Mirror/$$$ Royal - Mashup (153)
+Dancer/Whirl Mirror/$$$ Royal - Mashup (160)
+Dancer/Whirl Mirror/ORB - Comic Book Curves 2 thine pain chasm platoon floss
+Dancer/Whirl Mirror/geiss + flexi + orb + others - i've had it with this g tree
+Dancer/Whirl/Milkdrop Mashup Masters ADAMFX 2 raron + flexi  +  ORB 2 - inf fin bnd
+Dancer/Whirl/Tripgnosis - Flash Rings
+Drawing/Dunes Mirror/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ agony lovesickle` invalid swizzle zeta muffin correlate
+Drawing/Dunes/shifter + Flexi - liquid circuitry from the mindfuck hive nz+
+Drawing/Explosions Mirror/Phat_Metacognition kootra vs paulsoares vs huskymudkips vs paperbat pig negation theory
+Drawing/Explosions Mirror/amandio c - prime forms 2 loavthepsyckuel seananners vs aquateen
+Drawing/Explosions Mirror/chris grease organiq stymied parchment phlossidite logos holographeme flynn floyd
+Drawing/Explosions Mirror/cleave and cleave to thine w thankee sai for more trippy ass shit hail
+Drawing/Explosions Mirror/eye disease ngornggniq say what you think on pcp
+Drawing/Explosions Mirror/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - bob boyce' 'the cell', pulstar, singh grooves
+Drawing/Explosions Mirror/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - dickhead crumbresum
+Drawing/Explosions Mirror/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - prozotiqa
+Drawing/Explosions Mirror/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - shot ladd
+Drawing/Explosions Mirror/i am only here to die slowly in pain
+Drawing/Explosions Mirror/i am only here to die slowly in pain stupid girl
+Drawing/Explosions Mirror/loin bowel - don't you understand baby, i don't want a big studio in the hills hear attic hull
+Drawing/Explosions Mirror/out of the paradigm nz nicheckraph so wild it's still
+Drawing/Explosions Mirror/signed 'nuph phoaqing death warrants i don't have time for time if anything, i'm mad at the developers, fnord
+Drawing/Explosions Mirror/signed 'nuph phoaqing death warrants qum-lb eintryst qoloth
+Drawing/Explosions Mirror/suksma - dotes hostile undertake - one too many days under the iron - flacc good god another pointless thing (trapped in your perception of me)
+Drawing/Explosions Mirror/suksma - dotes hostile undertake - one too many days under the iron - flacc nz+ atotal regard unfor nonaesthete more poisematic
+Drawing/Explosions Mirror/suksma - dotes hostile undertake - one too many days under the iron - flacc nz+ punksala
+Drawing/Explosions Mirror/suksma - flexi coheres vacuum energy - cirkumspise mr hosey
+Drawing/Explosions Mirror/suksma - flexi coheres vacuum energy - sound advice meow meow meow
+Drawing/Explosions/EVET - degranualizing meta-societal memetic decay patterns skinlab (know your enemies) qoloniq II
+Drawing/Explosions/Flexi + geiss - botnet nz+ let us out fractal spiders2 pure opulenth pony
+Drawing/Explosions/Flexi - disruptor [vision of eggs] actor's block (inline-block)
+Drawing/Explosions/Flexi - disruptor [vision of eggs] nz+ mike patton
+Drawing/Explosions/Flexi - emergencey 2 --- Isosceles edit9c pulse
+Drawing/Explosions/Loadus & Geiss - FractalDrop 40 - anything explained locstre psetd packed tight
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) do you not like my cliche pretentious angst
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) good love
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) qrimbinael dogmbath
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) qrimbinael quiqmalth
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) qrimbinael rimsquasch
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) qrimbinael squatriarcheth
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion) two tone know wonce homeopath
+Drawing/Explosions/Stahlregen & Boz - Machine Code (Reaction Diffusion)_1 painqueaf
+Drawing/Explosions/Stahlregen & Geiss + ORB - Etheral Waves (All-Spark RMX) - sth shd negating all things with a single duck
+Drawing/Explosions/Stahlregen & Geiss + ORB - Etheral Waves (MashUp 20 - All-Spark RMX) sensual moral beavers niacin fire
+Drawing/Explosions/Stahlregen & geiss + rovastar + flexi - Altar to a Shadow Eminence (Coffee and distortions) nz+ bulbuous nonchalant
+Drawing/Explosions/Stahlregen & geiss + rovastar + flexi - Altar to a Shadow Eminence (Coffee and distortions) nz+ i'm at the bottom
+Drawing/Explosions/Stahlregen & geiss + rovastar + flexi - Altar to a Shadow Eminence (Coffee and distortions) nz+ scalene vescicles sqopholdinge
+Drawing/Explosions/Stahlregen + Amandio C - Rototranslate difference layers 2 + on dotes5 - flacc dungeon cam
+Drawing/Explosions/Zylot - Paint Spill (Music Reactive Paint Mix) nz+ awful universe of infinite shrouds
+Drawing/Explosions/Zylot - Paint Spill (Music Reactive Paint Mix) nz+ awful universe of perturbing thee potentiates
+Drawing/Explosions/Zylot - Paint Spill (Music Reactive Paint Mix) nz+ awful universe of perturbing thee potentiates 4 wreathardths unli
+Drawing/Explosions/Zylot - Paint Spill (Music Reactive Paint Mix) nz+ leaniensch
+Drawing/Explosions/Zylot - Paint Spill (Music Reactive Paint Mix) nz+ nanobot jag-gel lord's piss
+Drawing/Explosions/amandio c - green machinery 1a hell if i could nz+2 why not, right3 maniq jestre radar preserves
+Drawing/Explosions/amandio c - green machinery 1a hell if i could nz+2 why not, right3 prime form lex implex
+Drawing/Explosions/amandio c - green machinery 1a hell if i could nz+2 why not, right3 swinepearl bastage play dough xtian authoritay
+Drawing/Explosions/amandio c - green machinery 1a isn't that the job of the mbassiv egaqulath
+Drawing/Explosions/amandio c - green machinery 1a isn't that the job of the shadre job of the leadre
+Drawing/Explosions/amandio c - prime forms 2 nz+ adam kreighble' youtube user-allseeingeye93#p-u-1-Ew6_tqnPYoU cop web death piss
+Drawing/Explosions/amandio c - prime forms 2 nz+ adam kreighble' youtube user-allseeingeye93#p-u-1-Ew6_tqnPYoU cop web death piss r
+Drawing/Explosions/cope + flexi - colorful marble (ghost mix) - rand wave 4 nz+ more telemetry
+Drawing/Explosions/dumpling antler melon sage - cex round up ready money
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ ends badly deluloiyth
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ ends badly fieldlessness not angel day
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ half the stuff wanted jess alterna2
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ ostrogothiq warezphare marriage department aeinsteint putting
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ ostrogothiq warezphare marriage department swallow your philthy ytian cede
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ phathrehood es terror
+Drawing/Explosions/fed - glowing 5 - fingers rmx nz+ phathrehood es terror sick freak pig greaze
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - 90% imagined 10% real
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - bob boyce' 'the cell', pulstar, singh grooves, motor up, pre-filter cyclone xapo
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - fuzz flex - flx twists tetragrammatons nz+ brink spontineity
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - fuzz flex - flx twists tetragrammatons nz+ brink spontineity r
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - hinton borg wah
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - magnifisc
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - mbrandaphir dizzqunt vbzitz
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - mpreten' ya don' liq me bawlce
+Drawing/Explosions/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - supperated fulminated phombenth
+Drawing/Explosions/fleekus flokus - violent and insane homicidal air molecules - beat code experiment2 gss nz+ ragozenith slovakianth
+Drawing/Explosions/fleekus flokus - violent and insane homicidal air molecules2 qraqle dot qum
+Drawing/Explosions/i am only here to die slowly in pain begevled ingot-despot-nugget-bigot
+Drawing/Explosions/i am only here to die slowly in pain i dethrone metatron with my qumb
+Drawing/Explosions/i am only here to die slowly in pain read plenitude by juliet schor
+Drawing/Explosions/i am only here to die slowly in pain there is great peace in this surrender
+Drawing/Explosions/mboanaphithe
+Drawing/Explosions/men in reverse in reverse time utterly outside teleprompting nugget whims
+Drawing/Explosions/more pharthing schlisce thoth, metatronmorons
+Drawing/Explosions/more pharthing schlisce thoth, metatronmorons devaluations of null mvaluesth
+Drawing/Explosions/more pharthing schlisce thoth, metatronmorons devaluations of null mvaluesth r
+Drawing/Explosions/phltll little to no nothingingness pissed into (as an inhuman)
+Drawing/Explosions/placebo heal drift backfire depersonified outfro mockternael qolourth
+Drawing/Explosions/placebo heal drift backfire depersonified outfro mockternael qolourth qordially yoresth
+Drawing/Explosions/placebo heal drift backfire nz+ bastarchasm scophenmblauw
+Drawing/Explosions/propre poao qrunsch
+Drawing/Explosions/propre poao qrunsch abro
+Drawing/Explosions/propre poao qrunsch curses abound
+Drawing/Explosions/propre poao qrunsch curses abound severing boundlessnesses
+Drawing/Explosions/propre poao qrunsch cynic gorguts atheist
+Drawing/Explosions/propre possess i only want lindsay
+Drawing/Explosions/propre possess mod her hate roq
+Drawing/Explosions/propre possess quickened through absolute inability
+Drawing/Explosions/propre possess quickened through absolute inability drown in your own naivaethy
+Drawing/Explosions/propre possess quickened through absolute inability tell me about this 'existence' of which you peep
+Drawing/Explosions/propre possess refaqtro
+Drawing/Explosions/propre possess refaqtro fire that unburns
+Drawing/Explosions/propre possess wild physical models consisting of the simplest units
+Drawing/Explosions/propre you too are subject
+Drawing/Explosions/red and white
+Drawing/Explosions/red and white2 blowhorde
+Drawing/Explosions/red and white2 blowhorde ws3 space cuckoidth
+Drawing/Explosions/selfful scripted omniverse (determinism even with infinite feedback loops) sever-all
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive nz+ phuqre phiqa sqor vit jinjre
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive nz+ phuqre phiqa sqor vit mbaepl septagrams
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive nz+ phuqre phiqa sqor vit mbaepl septagrams fed ashes
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive nz+ phuqre phiqa sqor vit mbaepl supraniciousth
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive nz+ phuqre phlemish
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive nz+ phuqre phlemish moriband suckling
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive qongugaething the pisspondenseath
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the hive qongugaething the pisspondenseath ferocious butt hounds
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the mindfuck hive negative no fetch
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the mindfuck hive nz+ ploysce
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the mindfuck hive nz+ sven
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ submutt
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the pataoblivion everything for eternity, god damn it, i did it again
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the pataoblivion hive cute turtle bun nz+ piggysioux
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the pataoblivion hive fulscatlinnng
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the pataoblivion hive please don't let me be in control of everything for eternity
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the zeropoint derivation hive nibruth
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the zeropoint derivation hive nz grackiopole bucksaw money doesn't run out
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the zeropoint derivation hive nz grackiopole bucksaw money doesn't run out r
+Drawing/Explosions/shifter + Flexi - liquid circuitry from the zeropoint derivation hive nz+ grackiopole bucksaw plenopheullular
+Drawing/Explosions/shifter - mosaic mitosis - will they find me roam2 nz+ souprae
+Drawing/Explosions/shifter - mosaic mitosis - will they find me roam2 nz+ souprae more kootra minecraft
+Drawing/Explosions/signed 'nuph phoaqing death warrants i don't have time for blood white not red
+Drawing/Explosions/signed 'nuph phoaqing death warrants i don't have time for myself choreographing infinity
+Drawing/Explosions/signed 'nuph phoaqing death warrants mate wew an' good devvo dub bun ewe
+Drawing/Explosions/smooth abruptness
+Drawing/Explosions/stbenge - dripping_piles_B formant wars
+Drawing/Explosions/stbenge - dripping_piles_B formant wars time textures
+Drawing/Explosions/stbenge - dripping_piles_B gained outside of mistranslation (dare rid vs tour ying) cragre cramplitudinull
+Drawing/Explosions/stbenge - dripping_piles_B gained outside of mistranslation (dare rid vs tour ying) cragre cramplitudinull dissolved into wholly
+Drawing/Explosions/stbenge - dripping_piles_B gained outside of mistranslation (dare rid vs tour ying) fixatives scathing hate
+Drawing/Explosions/stbenge - dripping_piles_B nz+
+Drawing/Explosions/suksma - chemosynthetic nosferatu - automating transformation with b n s3 - claim form fsh shf flx nz+ christ a lien pistil
+Drawing/Explosions/suksma - coal drapes - mrt fsh behooval roam3- nz+ gene maim
+Drawing/Explosions/suksma - coal drapes - mrt fsh behooval roam3- nz+ gene maim r
+Drawing/Explosions/suksma - coal drapes - mrt fsh behooval roam3- nz+ gene phreqshough
+Drawing/Explosions/suksma - coal drapes - mrt fsh behooval roam3- nz+ gene phreqshough passive suggestive
+Drawing/Explosions/suksma - coal drapes - mrt fsh behooval roam3- nz+ gene phreqshough slambspamb
+Drawing/Explosions/suksma - coal drapes - mrt fsh gordo dog crap in my bed cuz i sleep wid my shoes on yes yes yall another extremely predictable piece of dada
+Drawing/Explosions/suksma - coal drapes - mrt fsh shf national offense varmit
+Drawing/Explosions/suksma - coal drapes - mrt fsh shf worsening conditions in my lice infested spleen booger bowel
+Drawing/Explosions/suksma - coal drapes - mrt fsh shf worsening conditions in my lice infested spleen booger bowel gowns
+Drawing/Explosions/suksma - coal drapes - mrt fsh shf worsening conditions in my lice infested spleen disparisy
+Drawing/Explosions/suksma - cultivating quorum sensing magick bacteria + flexi - communication link established
+Drawing/Explosions/suksma - dog vs hog vs chicken languidsh
+Drawing/Explosions/suksma - dotes hostile undertake - autoclayve - flacc das er
+Drawing/Explosions/suksma - dotes hostile undertake - one too many days under the iron - flacc good god another pointless thing (trapped
+Drawing/Explosions/suksma - egg sacs canary cage slaughter 10000fps eternity thoughts about hogs gravity morgues
+Drawing/Explosions/suksma - flexi - fractrip (bccn Jelly V4) - sky wraiths - flacc das yi come on you fucking lizard
+Drawing/Explosions/suksma - geiss + dotes orb extreme elegance light asexual repugnance
+Drawing/Explosions/suksma - my face is black pus - dotes - flacc nearly a repeat so sorry
+Drawing/Explosions/suksma - my face is black pus - dotes - flacc nearly a repeat so sorry laceration science
+Drawing/Explosions/suksma - my face is black pus - video game cluster bombs display cosmetic
+Drawing/Explosions/suksma - my face is black pus - video game cluster bombs form edible
+Drawing/Explosions/suksma - satanic teleprompter - sth shd fingre liphtid no thing knesthpit
+Drawing/Explosions/suksma - satanic teleprompter - tillexion - flx copuphago nz+ more maggot geek sentencing stank
+Drawing/Explosions/sweet choronzon
+Drawing/Explosions/sweet choronzon lifeless entropy
+Drawing/Explosions/transparent skin my walls are filled with magiqal symbols of my will - total nihilasm
+Drawing/Explosions/va ultramix2 - 72 more of the same stagnant horribly composed uselessly overwhelming mashes i've no future
+Drawing/Explosions/vomit bowel cage rate slave tan nz+ xethre majorly anticocked regulus
+Drawing/Explosions/xtramartin (970)
+Drawing/Fractal Mirror/An AdamFX Ultimate Twist inFX 2  flexi - crank prototype ft Martin - N AdamFX Devil at the Bottom  psitwait fuck all things satanus r
+Drawing/Fractal Mirror/suksma - the spook in the gasmask
+Drawing/Fractal/suksma - dreaming and dmt is the plant foreman observes and troubleshoots major employee and mechanical problems
+Drawing/Growth/fed - glowing 5 - fingers rmx nz+ false bacon lord the art of qandy qid vampiricynicasmia
+Drawing/Growth/red and white2 blowhorde ws2
+Drawing/Growth/shifter + Flexi - liquid circuitry from the hive nz+ i just love your bear paw
+Drawing/Growth/shifter + Flexi - liquid circuitry from the hive nz+ pew mvescenth rosy red cheeqsth
+Drawing/Growth/shifter + Flexi - liquid circuitry from the hive nz+ phuqre contracted to topologies
+Drawing/Growth/shifter + Flexi - liquid circuitry from the hive nz+ phuqre synaesth fuck it
+Drawing/Growth/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ agony lovesickle` 't'snotkgnoztck kids hit back hard
+Drawing/Growth/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ whoever fucked with my nephew's life gets really horrible right now
+Drawing/Growth/shifter + Flexi - liquid circuitry from the oblivion hive nz+ more tea bagging the dead prigoginics (negentropics) aethrembendre
+Drawing/Growth/shifter + Flexi - liquid circuitry from the pataoblivion hive cute turtle bun nz+ r letting people walk all over you
+Drawing/Growth/shifter + Flexi - liquid circuitry from the pataoblivion hive view selves in light of hoggina
+Drawing/Growth/shiv ol' wreaq iglascea
+Drawing/Lasers/suksma - god, most comp shaders look pretty nice with this - pitkanen spher nz+
+Drawing/Lasers/supernetworks - genetic streamlined networks
+Drawing/Liquid Mirror/Stahlregen & Flexi + Geiss + ORB - Spotted Blob_2 - usheriah colobot - did-scape
+Drawing/Liquid Mirror/eye disease ngornggniq no business mashing
+Drawing/Liquid Mirror/suksma - flexi coheres vacuum energy - cirkumspise
+Drawing/Liquid/amandio c - green machinery 1a hell if i could nz+2 why not, right3 only a persian would
+Drawing/Liquid/catch 333 magick tracing bennett party potty
+Drawing/Liquid/craving 'spinach man' action figures suppositoric nutrition - sanity through directed madness nz+
+Drawing/Liquid/everyone wants their own parking space hang on stupi
+Drawing/Liquid/fanciful bratwurst engine less
+Drawing/Liquid/i poison my plants with my piss - i am for you nz+
+Drawing/Liquid/martin - neon space ps2 (ati fix) - yaqui graph - flx food nz+
+Drawing/Liquid/martin - neon space ps2 (ati fix) - yaqui graph - flx food nz+ (2)
+Drawing/Liquid/martin - neon space ps2 (ati fix) - yaqui graph - flx food nz+ deign meant you knit racist nagul qranials
+Drawing/Liquid/shifter - mosaic mitosis - will they find me roam2 nz+ insane psycho kodiak billowing sataniq consciousness
+Drawing/Liquid/shill LAN, throw-up piss
+Drawing/Liquid/stbenge - dripping_piles_B nz+ wisionaire
+Drawing/Liquid/suksma - chemosynthetic nosferatu - automating transformation with b n s3 - claim form fsh shf flx nz+ christ a lien pistil nardram
+Drawing/Liquid/suksma - ed geining hateops - flx if it is selfish to have your focus, then i am an ever unsatisfied hedonist - eatdward
+Drawing/Liquid/suksma - fiShbRaiN - witchcraft (phugly shame on remix) - darning kneedless - satanopize roam3 flesh
+Drawing/Liquid/the point of life is scintillations and shinies and flashies dumb followed by as little rest as possible - flx coheres
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap is the trap
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap is the trap nz
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap is the trap nz explicit chaos beasth
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap is the trap nz get the stick
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap is the trap roam crazy blanched lips
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap is the trap roam nz+
+Drawing/Liquid/to know the reason i am trapped is my own weakness and fear - the trap isn'th the trap
+Drawing/Liquid/xtramartin (961)
+Drawing/Rorschach Mirror/Hexcollie - Julian Shader Wars3 - atom ephexwhore
+Drawing/Rorschach Mirror/Hexcollie - Julian Shader Wars3 - atom ephexwhore choosy moms choose JIF
+Drawing/Rorschach Mirror/Hexcollie - Julian Shader Wars3 - spug ett nz+ validating phantoms
+Drawing/Rorschach Mirror/suksma - flexi coheres vacuum energy - liza keotding
+Drawing/Rorschach/repressed americans - more martin movement4 - bizzare japanese electrogasm yummy bubble gum m
+Drawing/Trails Mirror/414 bowel rebranding pr skinned to the teeth loadus morons like me who indulge in crying wolf chicken little paradigms
+Drawing/Trails Mirror/Benjam and Zylot - Tie-Dye Supernova (Sunspots Mix) - a million dull personalities nz+3 my name is why should
+Drawing/Trails Mirror/fiShbRaiN - witchcraft (metropolish remix) - test - tillex  - face melt
+Drawing/Trails Mirror/offcenter yovanavitchcraft shf lice censure
+Drawing/Trails Mirror/suksma - antiinorganics primal dialectomy - silently observed pain body nz
+Drawing/Trails Mirror/suksma - antiinorganics primal dialectomy - silently observed pain body roam
+Drawing/Trails/Stahlregen & fishbrain + Geiss - Witchcraft (Dense)2
+Drawing/Trails/Tripgnosis - Astral Calculations 5
+Drawing/Trails/suksma - antiinorganics primal dialectomy
+Drawing/Trails/suksma - chemosynthetic nosferatu - automating transformation with b n s3 - claim form fsh shf flx nz+ christ a lien
+Drawing/Trails/suksma - face first force granularz
+Drawing/Trails/suksma - face first force granularz - flexi's negentropic spectral diode
+Drawing/Trails/warm sun bleeds in your womb genius vescicle ranger
+Fractal/Core Mirror/LuxXx - Burnwheel I
+Fractal/Core/$$$ Royal - Mashup (256)
+Fractal/Core/Flexi - self similarity - i love flexi a lot (apple IIe crt whores) nz
+Fractal/Core/PieturP - HSL-here-we-go-3
+Fractal/Core/Tripgnosis - Golden Feedback
+Fractal/Core/Tripgnosis - Golden Feedback --- Isosceles edit
+Fractal/Core/Zylot - Crystal Ball (Magical Reaction Mix)
+Fractal/Core/cope + flexi - colorful marble (ghost mix) - rand wave 2 nz+ schlepulae
+Fractal/Core/suksma - fremgnology crate cakes
+Fractal/Core/suksma - international political bargaining chips --- Isosceles edit
+Fractal/Core/suksma - international political bargaining chips roam --- Isosceles edit
+Fractal/Core/suksma - nothing to remember you by - logsmeltitdealtit2
+Fractal/Core/suksma - salutatorian's teat
+Fractal/Core/suksma - this pain was saved for you - roams stephen hill hos
+Fractal/Core/suksma - this pain was saved for you - roams stephen hill hos --- Isosceles edit
+Fractal/Horizon Mirror/suksma - my health fades and the universe laughs - we are show business crushed in blinks
+Fractal/Lattice Mirror/Rovastar & StudioMusic - Spider In the Mind --- Isosceles edit1
+Fractal/Lattice Mirror/Rovastar & StudioMusic - Spider In the Mind --- Isosceles edit2
+Fractal/Lattice Mirror/Rovastar & StudioMusic - Spider's Dance
+Fractal/Lattice/Dbleja - Rings Of Saturn
+Fractal/Lattice/EoS - skylight a3 [trip colors flux2]_phat_remix
+Fractal/Lattice/EoS - skylight a3 [trip colors flux2]_phat_remix5
+Fractal/Loops/phat_RippleNebula99h-EoS mod_mod6 - j4+
+Fractal/Loops/suksma - phat_RippleNebula_update - mash0000 - the colors of autumn invoke dumpster dives
+Fractal/Mandelbox/flexi + amandio c - organic12-3d4-2 --- Isosceles edit
+Fractal/Nested Circle/EVET- Esotic & Rozzer - Slazer Eyes
+Fractal/Nested Circle/LuxXx - ColourSturm II
+Fractal/Nested Circle/LuxXx - centeroftheuniverse (bleedingbrain) Shifted C
+Fractal/Nested Circle/Rozzor & Esotic - PPL (NWI) Mandala Chill Color Reactive Texture Tweaked
+Fractal/Nested Circle/shifter - insanity pepper - nickel advice
+Fractal/Nested Circle/sone ovaembiasche selfootshot
+Fractal/Nested Circle/suksma - kaeuldrone disphignunt sheviski
+Fractal/Nested Circle/waste
+Fractal/Nested Circle/waste --- Isosceles edit
+Fractal/Nested Dancer/EoS + Phat - recursion frustum 02_Ananda_Flash_Remix zion G seizure 5 fractal c
+Fractal/Nested Dancer/EoS + Phat - recursion frustum 02_Ananda_Flash_Remix zion G seizure 5 fractal d
+Fractal/Nested Dancer/EoS + Phat - recursion frustum 02_Ananda_Flash_Remix zion G seizure 5 fractal e
+Fractal/Nested Dancer/Inside A Black Whole AdamFX 2 martin - another kind of groove (Ati Fix)1
+Fractal/Nested Dancer/Roosta - A Fractured Reflection
+Fractal/Nested Dancer/Roosta - A Gateway is Expressed
+Fractal/Nested Dancer/Roosta - A Gateway is Expressed - Show Me the Way
+Fractal/Nested Dancer/Roosta - A Gateway is Expressed - Show Me the Way --- Isosceles edit
+Fractal/Nested Dancer/Roosta - Cerebral Overload
+Fractal/Nested Dancer/Roosta - Diaspora - Central Fire Mix
+Fractal/Nested Dancer/Roosta - Galactic Introspection
+Fractal/Nested Dancer/Roosta - Galactic Introspection - Solar flare mix
+Fractal/Nested Dancer/Roosta - Galactic Introspection - Solar flare mix - mash0000 - pregs wid alien zasquatch
+Fractal/Nested Dancer/Roosta - Jagged Pulse
+Fractal/Nested Dancer/Roosta - Marks The Spot
+Fractal/Nested Dancer/Roosta - Shine, Spiral, Shine!
+Fractal/Nested Dancer/Roosta - Shine, Spiral, Shine! - High Gamma
+Fractal/Nested Dancer/suksma - Rovastar - Sunflower Passion (Enlightment Mix)_Phat_edit + flexi und martin shaders - the ladder helped a lot
+Fractal/Nested Ellipse/shifter - bronchiole (EoS+Phat edit) tethered web nz+ unspawngthrae
+Fractal/Nested Hexagon/An Digital FX Edit 2 martin - girlie affairs Internal LightFX AdamFX b
+Fractal/Nested Hexagon/An Digital FX Edit 2 martin - girlie affairs Internal LightFX AdamFX c nz+
+Fractal/Nested Hexagon/BEST OF ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Deamon Lord + EOS 29
+Fractal/Nested Spiral Multiple/flexi + stahlregen - jewelry tiles
+Fractal/Nested Spiral/PieturP - HSL-here-we-go-circles-weird
+Fractal/Nested Spiral/martin + stahlregen - martin in da mash 3
+Fractal/Nested Spiral/suksma - Unchained - The Logic Bomb - mash0000 - germanic tribal grunts 'the sweyy'
+Fractal/Nested Spiral/suksma - Unchained - The Logic Bomb - mash0001 - we are all naked in the eyes of bob
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit11
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit12
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit13
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit14
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit15
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit16
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit17
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit18
+Fractal/Nested Spiral/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit19
+Fractal/Nested Square/3Dragons&rovastar-mineexploded
+Fractal/Nested Square/A HD ADAMFX Creation !!FT  Martin + flexi + ShadowHarlequin Chrome Wire Dome  
+Fractal/Nested Square/Hexcollie - Amorphous Magic carpet
+Fractal/Nested Square/ORB - Big Colourfull Bang
+Fractal/Nested Square/Rovastar&fvese-strangermin(astralmix)
+Fractal/Nested Square/suksma - completely gone old lady
+Fractal/Nested Square/yin - 102 - Through the ether (The separation)
+Fractal/Pointy/Bdrv Aderrasi - Negative Sun (Haze Star)BDRV et  AL  rmxmix4
+Fractal/Pointy/Bdrv EoS_Phat blah_blah bdrv etAL rolo nz
+Fractal/Pointy/Northern Lights Bud
+Fractal/Pointy/Pinbi7 & Fvese - Definitly Not For The Epileptic 2
+Fractal/Pointy/Rovastar & StudioMusic - Spider In the Mind
+Fractal/Radial/Rovastar - Explosive Minds [no fnord, good buy]
+Fractal/Radial/suksma - Fvese - MV Fun 3 - completely juiced by presses - creating cancer with mac widgets
+Fractal/Radial/suksma - Fvese - MV Fun 3 - completely juiced by presses - deft leper
+Fractal/Radial/suksma - Fvese - MV Fun 3 - completely juiced by presses - lattice crowded by infinite space
+Fractal/Radial/suksma - Fvese - MV Fun 3 - completely juiced by presses - pump me full of mercury and lead honey bun - flx spr col1
+Fractal/Radial/suksma - bonobo - fat egyptian robot aliens
+Fractal/Radial/suksma - illuminati superior gene poolboy --- Isosceles edit
+Fractal/Shine/Shifter-yak(yetanotherkaleidoscope)01
+Fractal/Sierpinski/Flexi - fractal descent gnesse
+Fractal/Trees/Stahlregen - Crossroads (Rainbow Falls)
+Geometric/Cathedral/martin - cope - laser dome
+Geometric/Cathedral/martin - flexi - laser dome [bipolar focus intent] - ng0a roam3
+Geometric/Cathedral/xtramartin (201)
+Geometric/Cube Fly/New Creation Sensation -  AdamFx,Flexi,Amandio c n Martin - Star to Another World ft Hexocollie,ShadowH,Geiss n Fishbrain K
+Geometric/Cube/amandio c - dynacube (shifter wave) - dead hogs
+Geometric/Honeycomb/suksma - yin - 360 - Organic circuits - das yi
+Geometric/Honeycomb/suksma - yin - 360 - Organic circuits - each elongated verticle split of my body twists
+Geometric/Honeycomb/suksma - yin - 360 - Organic circuits - via ion-acoustic modes
+Geometric/Pyramids/amandio c - embrace 08 hog rot nz+ figaro
+Geometric/Sphere Particles/shifter - spun sugar - smooth cheese
+Geometric/Sphere Particles/shifter - spun sugar - smooth cheese nz
+Geometric/Sphere Wild/EoS - Phat - randombox made into crap
+Geometric/Sphere Wild/EoS - Phat - randombox made into crap aenthropy
+Geometric/Sphere Wild/EoS - Phat - randombox made into crap disappropriate
+Geometric/Sphere Wild/EoS - Phat - randombox made into crap disappropriate nz+
+Geometric/Sphere Wild/EoS - Phat - randombox made into crap disappropriate nz+ outappropriath
+Geometric/Sphere Wild/EoS - Phat - randombox made into crap to reach antedivers
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ more gravity is forward
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ munchkin
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ mushroom covered in god's semen
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ oxa-pluyee
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ seminaut
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ tearing apart all dimensions
+Geometric/Sphere Wild/Zylot - True Visionary (Final Mix) false auralary nz+ tearing apart all dimensions how long can it last, never
+Geometric/Sphere Wild/amandio c - green machinery 1a hell if i could nz+2 why not, right3 say my name dytzopian notzrum
+Geometric/Sphere Wild/amandio c - green machinery 1a hell if i could nz+2 why not, right3 utter qosmiq phailre ov mbrusce li
+Geometric/Sphere Wild/martin - neon space ps2 (ati fix) - yaqui graph - flx food nz+ deign meant you knit suspluded
+Geometric/Sphere Wild/nickel advice verqing mai tceqjevle oidaea need your permission
+Geometric/Sphere Wild/nickel advice verqing mai tceqjevle oidaea r
+Geometric/Sphere Wild/nickel advice verqing mai tceqjevle oidaea r absolute collapse of all
+Geometric/Sphere Wild/nickel advice verqing mai tceqjevle oidaea r bun swell
+Geometric/Sphere Wild/phledge lasso blaq wholes aren't natural wr divinge source ov leuchre
+Geometric/Sphere Wild/phledge lasso blaq wholes aren't natural wr inactivating mathematicians
+Geometric/Sphere Wild/shifter + Flexi - liquid circuitry from the hive i have ideas scattered disparate paradigms
+Geometric/Sphere Wild/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ agony lovesickle` invalid swizzle zeta muffin correlate tribunal
+Geometric/Sphere Wild/shifter + Flexi - liquid circuitry from the waxen hive nothing mblooudspotr
+Geometric/Sphere Wild/shifter + Flexi - liquid circuitry from the waxen hive nothing privacy for kitty poo time in minecraft
+Geometric/Sphere Wild/shifter - fuzzball 3d (glasses) false auralary2 bundw mbasthardische
+Geometric/Sphere Wild/shifter - fuzzball 3d (glasses) false auralary2 mbaleffiscienz
+Geometric/Sphere Wild/shifter - fuzzball 3d (glasses) false auralary2 thee mbeliefabules
+Geometric/Sphere Wild/signed 'nuph phoaqing death warrants i don't have time for time addicted to too many negatives (abnormals) don't be humabn
+Geometric/Sphere Wild/suksma - everyone's opinion is infinitely differennt
+Geometric/Sphere Wild/suksma - everyone's opinion is infinitely differennt - 1-ret nz+
+Geometric/Sphere Wild/suksma - gee zeus ov gaellilee - emily
+Geometric/Sphere Wild/suksma - jesus never fogives god dutch oven hot box ego fart high
+Geometric/Sphere Wild/suksma - ku pilled - forgoing utility
+Geometric/Sphere Wild/suksma - ku pilled - forgoing utility nz
+Geometric/Sphere Wild/suksma - more brains - crack team of awkward clowns
+Geometric/Sphere Wild/suksma - more brains - hive mind neopsychoanalysass
+Geometric/Sphere Wild/suksma - more brains - hive mind neopsychoanalysass sophasm
+Geometric/Sphere Wild/suksma - selectron validumb blegula auralsect an hell
+Geometric/Sphere Wild/suksma - selectron validumb blegula auralsect bright lights big city empty paradigms
+Geometric/Sphere Wild/suksma - selectron validumb blegula auralsect decollaborative
+Geometric/Sphere Wild/suksma - selectron validumb blegula auralsect if one rake muck, read the dao de jing
+Geometric/Sphere Wild/suksma - selectron validumb blegula auralsect ripple baron holding it in
+Geometric/Sphere Wild/suksma - water cooled red uranium - lacera - vs dotes
+Geometric/Sphere Wild/suksma - water cooled red uranium vs dotes - 3d overlap - flacc,roams
+Geometric/Spiral Bounce/amandio c - tendrils reflected 2 director of sliderule festivity bunsaith supple plus
+Geometric/Spiral Bounce/amandio c - the green machine 4 - radial nature sludge ngastraiq tendwrill
+Geometric/Spiral Bounce/amandio c - the green machine 4 - radial nature sludge ngastraiq tendwrill i don't want to be alone
+Geometric/Stripes Circle/suksma - Roosta  - Bursting Egg - mash0000 - tree rings of life - nuclear stratovarian wood nz+ --- Isosceles edit1
+Geometric/Stripes/$$$ Royal - Mashup (526)
+Geometric/Triangles Solo/suksma - mundane side of eden
+Geometric/Tunnel Spheres/ASick Recreation Preset Pack by  AdamFX Twisted 2 martin - glassball dance (AdamFX Spotted UfozRemix) A 
+Geometric/Tunnel Spheres/Blendin to myself AdamFX Twist 2 martin - glassball dance Corridors A 
+Geometric/Tunnel Spheres/Ft AdamFX Preset Pack - martin - glassball dance in the basal ganglion - cabbage craze with flacc
+Geometric/Tunnel Spheres/Martin n AdamFX - Hardcore Mix Collision in Myself 
+Geometric/Tunnel Spheres/Martin n AdamFX - Hardcore Mix Collision in Myself Ft - AC 
+Geometric/Tunnel Spheres/Martin n AdamFX - Hardcore Mix Collision in Myself Ft - Flexi Shifter n Fishbrain 
+Geometric/Tunnel Spheres/Martin n AdamFX - Hardcore Mix Collision in Myself ft Stahlregen 
+Geometric/Tunnel Spheres/Martin n AdamFX - Hardcore Mix Collision in Myself ft Stahlregen - Aderrasi - Geiss - Unchained - Zylot 
+Geometric/Tunnel Spheres/martin - hardcore mix 1
+Geometric/Tunnel Spheres/martin - hardcore mix 2
+Geometric/Tunnel Spheres/martin - hardcore mix 2 (2)
+Geometric/Tunnel Spheres/xtramartin (459)
+Geometric/Wire Circles/Rovastar & Zylot - Reactor Mirage
+Geometric/Wire Circles/Rovastar & Zylot - Reactor Turmoil
+Geometric/Wire Circles/suksma - heaven's bowels fed exlax
+Geometric/Wire Circles/suksma - trial by pumpbot - log smell2
+Geometric/Wire Circles/yin - Beat Detective 007 demo
+Geometric/Wire Cube Trace/An Digital FX Edit 2 martin - girlie affairs Internal LightFX AdamFX V
+Geometric/Wire Cube Trace/suksma - diploautomatic autoimmunity vs passivematic aggpressive - cat tags
+Geometric/Wire Grid/Martin - QBikal - Surface Turbulence IIz5 (by hakanh mash-up)
+Geometric/Wire Grid/boobs - tithypno
+Geometric/Wire Grid/suksma - just a been had been ben - 777
+Geometric/Wire Grid/suksma - yin - 100 - Through the ether - Bitcore Tweak - mash0000 - dmt eye rub spher
+Geometric/Wire Morph/EVET - Superstrings 2
+Geometric/Wire Morph/EoS - angels of decay
+Geometric/Wire Morph/EoS - multisphere 01 B_Phat_Ra_mix nexus roams falling through 9 time
+Geometric/Wire Morph/martin - ludicrous speed
+Geometric/Wire Morph/martin - ludicrous speed_1
+Geometric/Wire Morph/suksma - coal drapes - mrt fsh smelter nz+ wanting no part of myself ravaged by nonsense
+Geometric/Wire Spiral/Zylot - Spiral (Hypnotic)_Phat_Fourish_Spiral_Mix_Beta6 EoS warp edit 3_Grapix_mix
+Geometric/Wire Trace Mirror/EVET - Spincycle
+Geometric/Wire Trace Mirror/LuxXx - Sinful World, Glory to God I
+Geometric/Wire Trace Mirror/martin - girlie affairs
+Hypnotic/Illusion Radiate/Zylot - Paint Spill (Music Reactive Paint Mix) nz+ throtthel deadly death danger
+Hypnotic/Illusion Radiate/i made hexcollies day!
+Hypnotic/Polar Rolling/gjlasd bleefed ngaeme - subornomy in creaking circution
+Hypnotic/Polar Static/Martin - QBikal - Surface Turbulence IIzzzzz hakanh mash-up k FLEXI
+Hypnotic/Polar Warp/flexi - grind my glitch up [112]
+Hypnotic/Polar Warp/flexi - grind my glitch up [115]
+Hypnotic/Polar Warp/flexi - grind my glitch up [141]
+Hypnotic/Polar Warp/flexi - grind my glitch up [200]
+Hypnotic/Polar Warp/flexi - grind my glitch up [201]
+Hypnotic/Polar Warp/flexi - grind my glitch up [237]
+Hypnotic/Polar Warp/flexi - grind my glitch up [238]
+Hypnotic/Polar Warp/flexi - grind my glitch up [336]
+Particles/Blobby/aebsolute bombasticasm
+Particles/Blobby/amandio c - log tower 1 pig vomit 2mbuch4 dorqstre
+Particles/Blobby/amandio c - log tower 1 pig vomit 2mbuch4 dorqstre totly foqt
+Particles/Blobby/amandio c - log tower 1 pig vomit 2uqle4 dorqstre breed
+Particles/Blobby/amandio c - log tower 1 pig vomit 2uqle4 dorqstre demoleistia
+Particles/Blobby/amandio c - log tower 1 pig vomit 2uqle4 dorqstre l-egrunth
+Particles/Blobby/amandio c - log tower 1 pig vomit 2uqle4 dorqstre mbassasia
+Particles/Blobby/amandio c - log tower 1 pig vomit 2uqle4 dorqstre plosiph
+Particles/Blobby/lice - veritubule
+Particles/Blobby/suksma - as for me, i take medicines
+Particles/Blobby/suksma - as for me, i take medicines2
+Particles/Crystal/shifter - plasmic fact2
+Particles/Grid/Rovastar - Space (Twisted Dimension Mix)
+Particles/Grid/suksma - water cooled red uranium vs dotes - schmuck trial - flacc - veiltzschbringre`
+Particles/Orbit/skipper skipper kiss me hard - thank god for martin nitorami - a rip in mommy's underwear roams
+Particles/Orbit/skipper skipper kiss me hard - thank god for martin nitorami - maps of hell roams saucy
+Particles/Orbit/skipper skipper kiss me hard - tripgnosis, circumlocute with me loavthepsyckle engramiq
+Particles/Points Fast/Stahlregen - Hyperspace Rainbow
+Particles/Points Fast/suksma - log smell via gandalf pipeweed taint - flashies2
+Particles/Points Trails/$$$ Royal - Mashup (62)
+Particles/Points Trails/LuxXx - The Feeder
+Particles/Points Trails/suksma - obligatory bioluminescent cords
+Particles/Points/$$$ Royal - Mashup (103)
+Particles/Points/EoS and PieturP - AlienSpaceshipIinvasion
+Particles/Points/Stahlregen & Geiss + Zylot - Wall of Glass (Sparkleball)
+Particles/Points/Tripgnosis - ElectroGlitter 2
+Particles/Points/Waltra - Sector 9
+Particles/Points/xtramartin (468)
+Particles/Spaz/Martin - Pixies Party (Hakan mash-up) 4-1
+Particles/Swarm/yin - 313 - Ocean of Light (ESP)
+Particles/Swarm/yin - 314 - Ocean of Light (ascending nadi mix)
+Particles/Swarm/yin - 315 - Ocean of Light (moreacidplz EoS-Phat)
+Reaction/Cloudy/propre hypno
+Reaction/Contagion/shifter - robotopia v2 molding chaos all four waves
+Reaction/Contagion/shifter - robotopia v2 molding chaos all four waves mange vs lice vs mites
+Reaction/Crystalize/suksma - fed and feed empty perceptions
+Reaction/Crystalize/suksma - insect coarse hair poizen stingers - log smell2
+Reaction/Crystalize/uncompromising hate firehose digest pine needles nz+6
+Reaction/Dunes/shifter + Flexi - liquid circuitry from the mindfuck hive
+Reaction/Dunes/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ agony lovesickle` invalid swizzle underwhelmed by infinity
+Reaction/Dunes/shifter + Flexi - liquid circuitry from the neon grafitti hive nz+ agony lovesickle` textyourbot
+Reaction/Dunes/shifter + Flexi - liquid circuitry from the pataoblivion hive encrusted nepitasm
+Reaction/Dunes/shifter + Flexi - liquid circuitry from the pataoblivion hive encrusted nepitasm nz
+Reaction/Feedback/A Feature Preset Master Exclusive ORB - Planetary Alignment Acidburn - Yin Got Busted [no fnords were hurt]
+Reaction/Feedback/DemonLD_-_Toxic_water_diffusion threx angela vs debi brown (nice) qovboit (SNIIIWS)
+Reaction/Feedback/phltll
+Reaction/Feedback/phltll little to no nothingingness
+Reaction/Growth/Shiroijin - Unicorn Hell, Warp 9 Mr Crusher!!! spoonfed gutcake blobz
+Reaction/Growth/Waltra - Fast Distance
+Reaction/Growth/suksma - sick star bloat ante
+Reaction/Liquid Blobby/184
+Reaction/Liquid Blobby/184 nz+
+Reaction/Liquid Blobby/Illusion & Rovastar - Decitrip - j4+
+Reaction/Liquid Blobby/Redi Jedi - this is my brain on milk(drop the habbit) - shiafu
+Reaction/Liquid Blobby/Stahlregen - Eckshack's Eyeball (floater mix) - qlean luchre nz+
+Reaction/Liquid Blobby/X-pand - quant combines ray - santa klaus vs anile nekrow PAIR rnz
+Reaction/Liquid Blobby/Zylot-eyeofthebeholder
+Reaction/Liquid Blobby/f wen blew my wallet - hooray for fed
+Reaction/Liquid Blobby/f wen blew my wallet - it's not that the drugs make me stronger, faster, and smarter, it's that i eat shellfish
+Reaction/Liquid Blobby/f wen blew my wallet - my thoughts are not
+Reaction/Liquid Blobby/repressed americans - more martin movement4 - roosta is the shit
+Reaction/Liquid Blobby/shifter - crosshatch colony beta6 - roams when not in no roads lead to
+Reaction/Liquid Blobby/shifter - crosshatch colony beta6 - ye olde rotgasm
+Reaction/Liquid Blobby/shifter - spincycle(remix) - heavy make out sessions with bricks placrud
+Reaction/Liquid Blobby/shifter - spincycle(remix) - heavy make out sessions with bricks placrud schlub s-chlub
+Reaction/Liquid Blobby/sofbingro'
+Reaction/Liquid Blobby/sofbingro' nz+ complete psychological eagle offering
+Reaction/Liquid Blobby/suksma - exflouwzhun hassledhoffa deboguoulbare - j4+
+Reaction/Liquid Blobby/suksma - greeting operating system
+Reaction/Liquid Blobby/suksma - liquid lumin limestone - log fragrance
+Reaction/Liquid Blobby/suksma - new energy congress
+Reaction/Liquid Blobby/suksma - yes, i'm old smokey, please get off of me
+Reaction/Liquid Closeup/fiShbRaiN - plasma temptation
+Reaction/Liquid Closeup/like a flaming pig
+Reaction/Liquid Closeup/suksma - Rozzor & Rovastar - Harlequin YinYang - mash0000 - textile refurbishing lobular manifest
+Reaction/Liquid Closeup/suksma - bose einstein sublimate stuporfluid schtickma tick8 --- Isosceles edit1
+Reaction/Liquid Closeup/suksma - traverse jelly needlescape
+Reaction/Liquid Closeup/suksma - uncount afathoms --- Isosceles edit
+Reaction/Liquid Closeup/suksma - uncount afathoms roam3 grandiose gross --- Isosceles edit
+Reaction/Liquid Gradient/halfbreak - a thousand mandala
+Reaction/Liquid Ripples/HalfBREaK - Water Baqteria
+Reaction/Liquid Ripples/Hexcollie - now entering the wormhole2 - mash0000 - if you like this, maybe you, like me, are insane
+Reaction/Liquid Ripples/Including Adam FX 2 flexi + fishbrain -  operation fatcap + Eos Angels of Decay 19 + Hexocollie 14
+Reaction/Liquid Ripples/LuxXx - Boiling Rainbow Soup I proper pillin it
+Reaction/Liquid Ripples/TonyMilkdrop - I Like Cartoon --- Isosceles edit
+Reaction/Liquid Ripples/TonyMilkdrop - Lightning Of The Beast
+Reaction/Liquid Ripples/TonyMilkdrop - Nuclear [Flexi - help out + techstyle] --- Isosceles edit2
+Reaction/Liquid Ripples/TonyMilkdrop - Nuclear [Flexi - help out]
+Reaction/Liquid Ripples/TonyMilkdrop - Nuclear [Flexi - help out] --- Isosceles edit1
+Reaction/Liquid Ripples/Waltra - I Like To Flash
+Reaction/Liquid Ripples/blood red raw holy - cousmologic stint
+Reaction/Liquid Ripples/blood red raw holy - self-directed devolute
+Reaction/Liquid Ripples/do not fear high prime number ratios, you only get a taste of low prime number ratios for a while nz+ ain't got heart
+Reaction/Liquid Ripples/martin - neon space ps2 (ati fix) - yaqui graph - flx food nz+ all things not considered, i feel fucked
+Reaction/Liquid Ripples/phat + EoS - Bass_responce_Red_Movements_Disorienting nebula4 - inf fin bnd
+Reaction/Liquid Ripples/suksma - another bad mash
+Reaction/Liquid Ripples/suksma - sun pod gambit couch - flx infinity within a finite boundary
+Reaction/Liquid Ripples/suksma - sun pod gambit couch - flx infinity within a finite boundary --- Isosceles edit2
+Reaction/Liquid Ripples/suksma - sun pod gambit couch - flx infinity within a finite boundary --- Isosceles edit9
+Reaction/Liquid Ripples/suksma - to dwell in wood rot - swept  - inf fin bnd
+Reaction/Liquid Simmering/AkashaDude & Geiss - Phahlsce Pseye am bush
+Reaction/Liquid Simmering/cancer of the
+Reaction/Liquid Simmering/fed + flexi + geiss - tokamak repellor tech twist mix adalay
+Reaction/Liquid Simmering/suksma - no one is innocent,  i am not innocent, you are not innocent
+Reaction/Liquid Simmering/to know the reason i am trapped is my own weakness and fear
+Reaction/Liquid Simmering/to know the reason i am trapped is my own weakness and fear roam3
+Reaction/Liquid Simmering/to know the reason i am trapped is my own weakness and fear roam3 nz+
+Reaction/Liquid Windy/Bdrv shifter - escape the worm Telek - EoS + Phat More responsive edit bdrv etAL7 billy bob
+Reaction/Liquid Windy/EVET - Brain Stains
+Reaction/Liquid Windy/Flexi + Geiss - I dont know how to call this mashup
+Reaction/Liquid Windy/LuxXx - Reacflamafishustropica (insane in the membrane mix) (waaah)
+Reaction/Liquid Windy/Mashup ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fracticle Dancer 5 - fuckingdelic one-quarter celtic
+Reaction/Liquid Windy/drugsincombat - whirlfire
+Reaction/Liquid Windy/pabstolutiasma
+Reaction/Liquid Windy/pabstolutiasma rst
+Reaction/Liquid Windy/suksma - gaeomaentaec - log smell 2 - terror cute
+Reaction/Liquid Windy/suksma - plotting random kinetic incomes waves of anger pass through the souls --- Isosceles edit
+Reaction/Liquid Windy/suksma - too little of each of a lot of horrible things - flacc - fuckingdelic
+Reaction/Rorschach/$$$ Royal - Mashup (157)
+Reaction/Rorschach/A Feature Preset Master Exclusive ORB - Planetary Alignment Acidburn - BitStorm Intune With AdamFX,Shado
+Reaction/Rorschach/A Feature Preset Master Exclusive ORB - Planetary Alignment Acidburn - Hexocollie, Flexi AdamFX,Martin  b
+Reaction/Rorschach/BEST OF ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fishbrain  + Phat Zylot 10
+Reaction/Rorschach/BEST OF ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fishbrain  + Phat Zylot 5
+Reaction/Rorschach/BEST OF ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fishbrain  + Phat Zylot 6
+Reaction/Rorschach/BEST OF ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fishbrain  + Phat Zylot5
+Reaction/Rorschach/BEST OF ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fishbrain  + Swellin53 --- Isosceles edit
+Reaction/Rorschach/CantStop ADAMFX 2 Flexi + Geiss + Fishbrain  + Swelling Spiral + Work With Lines + Deamon Lord + EOS + HEX 2 --- Isosceles edit
+Reaction/Rorschach/Flexi + Geiss - pogo-cubes on tokamak matter [mind over matter remix] 3 - heeling potion nz
+Reaction/Rorschach/Halfbreak + Flexi and goody + geiss + benski - Sparkly LSB Feedback'
+Reaction/Rorschach/Mashup ADAMFX 2 Flexi + Geiss - Bipolar vs reaction diffusion + Another Flexi + Fishbrain  + Flexi And ADAMFX 12
+Reaction/Rorschach/Rovastar & Illusion - Further Basic Electronica 2 + cope
+Reaction/Rorschach/out of the paradigm nz this advice will cost you a nickel
+Reaction/Rorschach/shifter - crosshatch colony beta6 - loved to death by nymphs and hentai succubi
+Reaction/Rorschach/shifter - crosshatch colony beta6 - nglasch i'd knighthf fuckfart
+Reaction/Rorschach/shifter - crosshatch colony beta6 - nglasch i'd knighthf fuckfart mon alien
+Reaction/Rorschach/shifter - crosshatch colony beta6 - your situation is sad, postnatal combustion blossom shanked in face
+Reaction/Rorschach/suksma - Hexcollie - now entering the wormhole2 - mash0000 - if you like this, maybe you, like me, are insane
+Reaction/Rorschach/suksma - harrowing migration clamps
+Reaction/Rorschach/suksma - lackstastique - j4+
+Reaction/Whirlpools/Rovastar - Harlequin's Fractal Encounter - more blood oaths nz
+Reaction/Whirlpools/amandio c - prime forms keylontiq pseudoskienke i mbackgroundet
+Reaction/Whirlpools/cope - nibbler in an oil spill - check out the featherweight roam3
+Reaction/Whirlpools/pregnant with absolute horror-sorrow
+Sparkle/Explosions/$$$ Royal - Mashup (255) --- Isosceles edit
+Sparkle/Explosions/2009 4th of July with AdamFX n Martin - into the fireworks E
+Sparkle/Explosions/An Digital FX Edit 2 martin - girlie affairs Internal LightFX AdamFX k
+Sparkle/Explosions/Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ souls at zero facing
+Sparkle/Explosions/Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ wrathchild america pre-irrational aprojection
+Sparkle/Explosions/Hexcollie, TI@N, Suksma n Zylot - BLARFFFF
+Sparkle/Explosions/Hexcollie, TI@N, Suksma n Zylot - BLARFFFF --- Isosceles edit
+Sparkle/Explosions/LuxXx - Add-em Crossfire
+Sparkle/Explosions/LuxXx - Add-em Crossfire b
+Sparkle/Explosions/LuxXx - Boiling Phosphene Soup I
+Sparkle/Explosions/Waltra - Articulated Series
+Sparkle/Explosions/bleeding like a horsey nz+
+Sparkle/Explosions/bleeding like a horsey roams i just got through watching planet bboy and boy do i feel embarrassed for myself and all the world
+Sparkle/Explosions/cleave and cleave to thine w swimfan was the best movie of all movies ever
+Sparkle/Explosions/cleave and cleave to thine w thankee sai for more trippy ass shit moneymaggot
+Sparkle/Explosions/cope - digital sea - errata - species pay = cope (aot flx) - as rapture comes2 kun 777
+Sparkle/Explosions/cope - digital sea - errata - species pay = cope (aot flx) - as rapture comes2 shf 777
+Sparkle/Explosions/craving 'spinach man' action figures suppositoric nutrition - burial at ornans
+Sparkle/Explosions/fed - glowing 5 - fingers rmx nz+ round squarishness you can't escape it
+Sparkle/Explosions/hexcollie + tian + geiss + orb + phat + mstress + martin + others - blarff flower
+Sparkle/Explosions/hexcollie, ti@n, suksma, zylot, orb, martin n flexi - blarffff roams drugs = stretch time wave packet
+Sparkle/Explosions/ougiel - enough nz
+Sparkle/Explosions/repressed americans - more martin movement4 - roosta is the shit roam ye olde rotgasm
+Sparkle/Explosions/suksma - Zylot - Digitize (Geiss Relief Mix) - mash0000 - coral rake patent pending nz+ i am decommission
+Sparkle/Explosions/suksma - chernobyl pie for dessert - flippant patience breeding indoctrinated skeptics2
+Sparkle/Explosions/suksma - chernobyl pie for dessert - macrotopyc uslothpia
+Sparkle/Explosions/suksma - dotes hostile undertake - fed shd rnz
+Sparkle/Explosions/suksma - dotes hostile undertake - greener grass (secret, indoor, hydroponic) - flacc
+Sparkle/Explosions/suksma - dotes hostile undertake - greener grass (secret, indoor, hydroponic) - flacc roam3
+Sparkle/Explosions/suksma - dotes hostile undertake - mess
+Sparkle/Explosions/suksma - dotes hostile undertake - pacific heights - flacc roams higher self lower self battles
+Sparkle/Explosions/suksma - dotes hostile undertake - yada yaka yada - flacc spher
+Sparkle/Explosions/suksma - ed geining hateops - flx if it is selfish to have your focus, then i am an ever unsatisfied hedonist - 1000 zeroes
+Sparkle/Explosions/suksma - ed geining hateops - flx if it is selfish to have your focus, then i am an ever unsatisfied hedonist - 1000 zeroes roam3
+Sparkle/Explosions/suksma - fear and loathing in provo orem - cruise - 1-ret
+Sparkle/Explosions/suksma - fear and loathing in provo orem - fleshhooks
+Sparkle/Explosions/suksma - fear and loathing in provo orem - neticks
+Sparkle/Explosions/suksma - fear and loathing in provo orem - pisscocleave
+Sparkle/Explosions/suksma - fear and loathing in provo orem - slam dants
+Sparkle/Explosions/suksma - god might as well2 - rst as the krowsely
+Sparkle/Explosions/suksma - god might as well2 - rst baby blew nz+
+Sparkle/Explosions/suksma - god might as well2 - rst blew
+Sparkle/Explosions/suksma - god might as well2 - rst blew nz+ flacc
+Sparkle/Explosions/suksma - god might as well2 - rst blew nz+ flacc no artistic merit (me saying that doesn't make it not true)
+Sparkle/Explosions/suksma - god might as well2 - rst blew nz+ flacc no artistic merit (me saying that doesn't make it not true) oqulth
+Sparkle/Explosions/suksma - god might as well2 - rst blew roam3 binging on death, hate
+Sparkle/Explosions/suksma - god might as well2 - rst filled to the brim with atheistic hate
+Sparkle/Explosions/suksma - god might as well2 - rst filled to the brim with atheistic hate nz
+Sparkle/Explosions/suksma - god might as well2 - rst filled to the brim with atheistic hate roam3
+Sparkle/Explosions/suksma - god might as well2 - rst filled to the brim with atheistic hate roam3 nz+
+Sparkle/Explosions/suksma - god might as well2 - rst jaw complex
+Sparkle/Explosions/suksma - god might as well2 - rst jaw complex roam3
+Sparkle/Explosions/suksma - god might as well2 - rst shf glaw
+Sparkle/Explosions/suksma - god might as well2 - rst shf glaw nz+
+Sparkle/Explosions/suksma - god might as well2 - rst shf glaw roam3
+Sparkle/Explosions/suksma - gss,sth - hogwoman style - deaf delphying - flacc
+Sparkle/Explosions/suksma - gss,sth - hogwoman style - deaf delphying - flacc signal propagation rhythm
+Sparkle/Explosions/suksma - kun weit - can'ting
+Sparkle/Explosions/suksma - kun weit - pleasure is best when shared
+Sparkle/Explosions/suksma - kun weit - pleasure is best when shared --- Isosceles edit
+Sparkle/Explosions/suksma - question authority, take what you want, be a nihilist
+Sparkle/Explosions/suksma - shape instance exp 3 - bulloxain - flacc
+Sparkle/Explosions/suksma - shape instance exp 3 - bulloxain - flacc(1)
+Sparkle/Explosions/suksma - sweet hot waffles down the throat
+Sparkle/Explosions/you will like wildstyle presets, you will intend, no, you must intend your seeds for them, i ate too mu2
+Sparkle/Jewel/Serge + martin - crystal palace star003
+Sparkle/Jewel/Serge + martin - crystal palace star004
+Sparkle/Mass Circles/Stahlregen + Flexi - psychotic flower gelatine burst - tt9
+Sparkle/Mass Circles/suksma - dotes hostile undertake - bbs modicum atreatise on personal loss2 - fed,shf shaders - 1-ret roam3
+Sparkle/Mass Circles/suksma - logic of laws j4
+Sparkle/Mass Stars/suksma - ed geining hateops - Marination Filter Mix
+Sparkle/Mass Stars/suksma - ed geining hateops - Matrimonial Nitre Fix
+Sparkle/Mass Stars/suksma - listen check - skinless - trample the weak, hurdle the dead
+Sparkle/Mass Triangles/suksma - 3125 bad attempts
+Sparkle/Mass Triangles/suksma - 3125 bad attempts - couldn't not roams
+Supernova/Burst/EVET - Mindmelt Responsive mix
+Supernova/Burst/Rarian Rakista - On the Water
+Supernova/Burst/Tag - Cradle of Life(remix of yin 315)
+Supernova/Burst/fiShbRaiN - betelguese3
+Supernova/Burst/suksma + fishbrain hexcollie martin - bioluminescent aerodynamic poltergeist
+Supernova/Burst/suksma + var eos geiss goody - god parasite dissonance palms your soul
+Supernova/Burst/suksma - m-martin w-geiss wp-m c-m - shall you oscillate my extra in your lack, or i you
+Supernova/Burst/suksma - m-martin w-geiss wp-m c-m - the frost has wings, flies into my mild gas
+Supernova/Burst/suksma - sun pod gambit couch - flx infinity within a finite boundary --- Isosceles edit8
+Supernova/Lasers/GreatWho + Hexcollie - Lasershow [stress point]
+Supernova/Orbits/Syst3mFailur - satanic ring V2 nz+ --- Isosceles edit2
+Supernova/Orbits/Syst3mFailur - satanic ring V2 nz+ --- Isosceles edit4
+Supernova/Radiate/$$$ Royal - Mashup (336)
+Supernova/Radiate/$$$ Royal - Mashup (375)
+Supernova/Radiate/Bmelgren - Liquirdo 2
+Supernova/Radiate/Hexcollie, infinitely symbolic + Martin - Take my drugs and watch this
+Supernova/Radiate/Liquido
+Supernova/Radiate/LuxXx - Flame Dance I
+Supernova/Radiate/Rovastar + Geiss - Hyperkaleidoscope Glow 2 Multitonal
+Supernova/Radiate/Rovastar + Geiss - Hyperkaleidoscope Glow 2 motion blur
+Supernova/Radiate/Rovastar - Throbbing Northern Lights
+Supernova/Radiate/SUDE3D~1
+Supernova/Radiate/Zylot - Rush
+Supernova/Radiate/bmelgren - Liqurido2
+Supernova/Radiate/fiShbRaiN - planet x_Phat+EoS_inFlux_gravity well mix
+Supernova/Radiate/monger
+Supernova/Radiate/monger george carllin is right, fuck people
+Supernova/Radiate/suksma - movement within the trout - correcting instinct through irractional logic
+Supernova/Radiate/suksma - unfound spher source
+Supernova/Shimmer/EoS & gastly - starburst 01 (Weird Colors Mix - Supernova)
+Supernova/Stars/martin - dont drink and drive (police mix)
+Supernova/Stars/suksma - disney's lard kaetchre
+Waveform/Spectrum/couldn't not
+Waveform/Spectrum/sawtooth grin nz+ m12 w5
+Waveform/Spectrum/shifter - mosaique simple - foobar2000 nz+ infinite partying
+Waveform/Spectrum/shifter - mosaique simple - foobar2000 nz+ infinite partying r iposolingfthslkd
+Waveform/Spectrum/shifter - spectro - lawns are the deathscapes of humanity spher
+Waveform/Spectrum/shifter - spectro - lawns are the deathscapes of humanity spher nz+ i am hated by everything
+Waveform/Spectrum/shifter - spectro nz+ dick clarque is the antekrist
+Waveform/Spectrum/shifter - spectro nz+ scruple aware defy decognac consonegat
+Waveform/Spectrum/suksma - daryl feels my hellish lonliness - i am awkwardly embarrassing to myself
+Waveform/Spectrum/suksma - daryl feels my hellish lonliness - placing you under citizen's
+Waveform/Spectrum/suksma - daryl feels my hellish lonliness - then i must be crooked
+Waveform/Spectrum/suksma - daryl feels my hellish lonliness - tilt
+Waveform/Spectrum/suksma - daryl feels my hellish lonliness - unfounding non-prophet organellecisions
+Waveform/Spectrum/suksma - ed geining hateops - flx entertainment value extremist
+Waveform/Spectrum/suksma - ed geining hateops - flx everything is wishing, everything is spinning roam
+Waveform/Spectrum/suksma - ed geining hateops - flx everything is wishing, everything is spinning roam play catch
+Waveform/Spectrum/suksma - ed geining hateops - flx i want to be marriage bane
+Waveform/Spectrum/suksma - ed geining hateops - flx monochromatic joi
+Waveform/Spectrum/suksma - ed geining hateops - flx not caring is my favorite downer
+Waveform/Spectrum/suksma - ed geining hateops - flx not caring is my favorite downer roam
+Waveform/Spectrum/suksma - ed geining hateops - flx not caring is my favorite downer roam3 pukephest
+Waveform/Spectrum/suksma - ed geining hateops - flx squeakers novelty vs permanance
+Waveform/Spectrum/suksma - emotionaless planned guilt
+Waveform/Spectrum/suksma - martin - neon space ps3 - knife wounds to my sandwich - shf what in the fuck will it take for you to like spectrum
+Waveform/Spectrum/suksma - mr potty
+Waveform/Spectrum/suksma - n12
+Waveform/Spectrum/suksma - n19 3 layer overlap opt
+Waveform/Spectrum/suksma - n19 3 layer overlap opt - 1-x
+Waveform/Spectrum/suksma - n19 3 layer overlap opt - if you were in hell, wouldn't you want to be informed
+Waveform/Spectrum/suksma - n19 3 layer overlap opt - open your mind wide, so wide even that not only your brain spills
+Waveform/Spectrum/suksma - n19 3 layer overlap opt - still the mind to see the absolute noise of the vacuum
+Waveform/Spectrum/suksma - n19 3 layer overlap opt - time-space quaentuminuain't (lc byla viscera 01 1535)
+Waveform/Spectrum/suksma - n19 3 layer overlap opt - you stand there, a little boy, to me, an omniscient evil cynical wizard
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 2
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 2 pine cone allel
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 2 pine cone allel nz+
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo big foot found at last
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo de-excelsior noriega holodebt
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo dystropy
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo fuck your judgment, your eternity
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo more and more ridiculous
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo no joe rogan
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo patriotasm contains built-in punishment for the morons that advocate it
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo today is the day brian redban stabs joe rogans face
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo will you fucking wake up
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo yes joe rogan, chimps are crazy, but what about bonobos
+Waveform/Spectrum/suksma - n19 3 layer overlap opt 3 flx nz+ loqo you, my friend, will be the johnny appleseed of weed turqly
+Waveform/Spectrum/suksma - n19 3 layer overlap opt rnz spher
+Waveform/Spectrum/suksma - n19 3 layer overlap opt ye olde rotgasm
+Waveform/Spectrum/suksma - n19-2 opt
+Waveform/Spectrum/suksma - n19-2 opt - matrixide (she loved me conditionally upon proximity)
+Waveform/Spectrum/suksma - n19-2 opt - minivan
+Waveform/Spectrum/suksma - n6 - n777 - could
+Waveform/Spectrum/suksma - n6 - n777 - shf no, it is you vut vill kuenipharma
+Waveform/Spectrum/suksma - n6 - n777 - spher
+Waveform/Spectrum/suksma - negative infinity for not flinching2
+Waveform/Spectrum/suksma - negative infinity for not flinching2(1)
+Waveform/Spectrum/suksma - out of fuckus newband plays harry partch - shf
+Waveform/Spectrum/suksma - spectro exp 777
+Waveform/Spectrum/suksma - spectro exp 777 - blur
+Waveform/Spectrum/suksma - spectro exp 777 - sevens - 1-ret bi-scooth
+Waveform/Wire Circular/$$$ Royal - Mashup (391)
+Waveform/Wire Circular/Goody's Unstable Sonic Reactor (Inside of it all remix)
+Waveform/Wire Circular/Halfbreak - Chemical Artistry 1
+Waveform/Wire Circular/Rovastar - Explosive Minds
+Waveform/Wire Circular/Stahlregen - Wavering Flower (wtf mosaique)
+Waveform/Wire Circular/fed - slowfast 2-0 [acid tweak]
+Waveform/Wire Flat Double/Geiss - Electric Storm Half-Digital 2 (Fiesta Mix)
+Waveform/Wire Flat Double/fiShbRaiN + geiss - witchcraft (Grow Mix)2 a a
+Waveform/Wire Flat/Illusion & Rovastar - Dotty Mad Space (Jelly)
+Waveform/Wire Flower/Stahlregen & Esotic + Idiot24-7 + Rozzer + Zylot - Digital Heartbeat (Reverse Jelly V3) ___
+Waveform/Wire Mirror/EVET - Spincycle 2
+Waveform/Wire Rising/102
+Waveform/Wire Rising/312
+Waveform/Wire Rising/316 nz
+Waveform/Wire Rising/318
+Waveform/Wire Rising/345
+Waveform/Wire Rising/370
+Waveform/Wire Rising/372
+Waveform/Wire Rising/Goody - Need
+Waveform/Wire Spirograph/$$$ Royal - Mashup (393)
+Waveform/Wire Spirograph/$$$ Royal - Mashup (399)
+Waveform/Wire Spirograph/$$$ Royal - Mashup (400)
+Waveform/Wire Spirograph/EVET - Cybergraphs
+Waveform/Wire Spirograph/Fumbling_Foo & Flexi, Martin, Orb - Star Forge v3
+Waveform/Wire Spirograph/Fumbling_Foo & Flexi, Martin, Orb - Star Forge v5a
+Waveform/Wire Spirograph/Fumbling_Foo, Martin, Orb, Flexi - Star Forge v7 (HAKAN mash-up) 2-55 [mixwithv6v1bass] remade7d 4
+Waveform/Wire Spirograph/hexagonal water, ozone air, grounded to earth, tranced in fire, prana sourced timbres spher absolute meaning i don't know
+Waveform/Wire Spirograph/shifter - catseye sexy sataniq fuqre sit-a-sin above suspishit never protect your butthole from spiders
+Waveform/Wire Spirograph/stbenge - dripping_piles_B nz+ wisionaire mbascanaswan
+Waveform/Wire Tangle/Boz - All Night Cashews
+Waveform/Wire Tangle/EVET - 3D Gravity Waves
+Waveform/Wire Tangle/EVET - 3D Neutrinos
+Waveform/Wire Tangle/Evil02 - Liquid Lighting
+Waveform/Wire Tangle/EvilJim - #07 Supernova
+Waveform/Wire Tangle/Geiss - Dancing Spirits (Jelly) - inf fin bnd
+Waveform/Wire Tangle/Geiss - Liquid Beats (janky ripple warp 2)
+Waveform/Wire Tangle/Halfbreak - Dancing Times
+Waveform/Wire Tangle/LuxXx - It Lives in Deep Space
+Waveform/Wire Tangle/Mig_079
+Waveform/Wire Tangle/PyroCybin - Toxic Lithography [stahlregens gelatine finish]
+Waveform/Wire Tangle/Rovastar - Blue Shining - mash0001 - cat sneezed, have to do laundry
+Waveform/Wire Tangle/Rovastar - Hyperspace
+Waveform/Wire Tangle/Rozzor and Shreyas - Happy Hubris
+Waveform/Wire Tangle/The NG + MindJourney - Unconstructed DreamSpace iLuvTrtls
+Waveform/Wire Tangle/craving 'spinach man' action figures suppositoric nutrition - sanity through directed madness
+Waveform/Wire Tangle/craving 'spinach man' action figures suppositoric nutrition - unholy tangle of cultural entropy
+Waveform/Wire Tangle/shifter + flexi - american pie 3 nz wear like chane lower mbar aetheriq misuse
+Waveform/Wire Tangle/suksma + aderassi geiss - the sick assumptions you make about my car [shifter's esc shader] nz+
+Waveform/Wire Tangle/suksma - Aderrasi - The Waving Shaker - unbelievable talk - i'd k him now if
+Waveform/Wire Tangle/suksma - at the root of
+Waveform/Wire Tangle/suksma - branding the breeders - importance of family unity
+Waveform/Wire Tangle/suksma - inertial hertial bottom gouge spank
+Waveform/Wire Tunnel/Serge + martin - crystal palace tunnel003
+Waveform/Wire Tunnel/ShadowHarlequin - Lovely Shiny Cubes [ liquid starburst rmx ] - unchained + rovaster - luckless
+Waveform/Wire Tunnel/ShadowHarlequin - LovelyShinySquares [ liquid starburst rmx ] - unchained + rovaster - luckless - martin - starfield sector
+Waveform/Wire Tunnel/ShadowHarlequin, Flexi, Unchained + Rovastar - re vision
+Waveform/Wire Tunnel/ShadowHarlequin, Unchained, Rovaster + Flexi - lovely shiny cubes [spin remix]
+Waveform/Wire Tunnel/shadowharlequin - lovely shiney cubes [ liquid starburst rmx ] - fix vars - wave - 2 - flexin8
+Waveform/Wire Tunnel/suksma - dotes hostile undertake + demonlord - blood in your eyes again - flacc nz+ neg
