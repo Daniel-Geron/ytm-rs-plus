@@ -1,11 +1,13 @@
 //! ytm-rs-plus: MilkDrop as one of Now playing's visualizers, through projectM (LGPL-2.1,
 //! vendored in vendor/projectm and built by build.rs, for Windows). The presets of projectM's
-//! "Cream of the Crop" pack are built in (assets/milkdrop). projectM draws at up to 60 frames
-//! a second into a texture of its own, which each frame of the window lays where the
-//! visualizer goes: behind everything, or over the cover or a video, lighting it up where
-//! MilkDrop draws and leaving it be where MilkDrop is black. A new preset fades in every half
-//! minute (or as set); B and Shift+B go to the next one and back. OpenGL only: with wgpu, or
-//! on a driver projectM can't start on, it isn't offered.
+//! "Cream of the Crop" pack are built in (assets/milkdrop), less those that flash the whole
+//! screen; each kind of them (Fractal, Supernova...) is a slot of the visualizer picker of
+//! its own, and Mix is all of them. projectM draws at up to 60 frames a second into a texture
+//! of its own, which each frame of the window lays where the visualizer goes: behind
+//! everything, or over the cover or a video, lighting it up where MilkDrop draws and leaving
+//! it be where MilkDrop is black. A new preset of the slot fades in every half minute (or as
+//! set); B and Shift+B go to the next one and back. OpenGL only: with wgpu, or on a driver
+//! projectM can't start on, it isn't offered.
 
 use std::sync::Arc;
 
@@ -21,28 +23,111 @@ pub const BUILT_IN: bool = cfg!(projectm);
 /// How long each preset shows (s), as the picker offers them; 0 keeps one until B.
 const SECS: [u32; 5] = [15, 30, 60, 120, 0];
 
+/// MilkDrop's slots in the visualizer picker, each a style of its own: one kind of preset
+/// (a top folder of the pack's), or every kind mixed. projectM draws one preset at a time, so
+/// one slot shows at a time.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub enum Kind {
+    Mix,
+    Dancer,
+    Drawing,
+    Fractal,
+    Geometric,
+    Hypnotic,
+    Particles,
+    Reaction,
+    Sparkle,
+    Supernova,
+    Waveform,
+}
+
+impl Kind {
+    pub const ALL: [Self; 11] = [
+        Self::Mix,
+        Self::Dancer,
+        Self::Drawing,
+        Self::Fractal,
+        Self::Geometric,
+        Self::Hypnotic,
+        Self::Particles,
+        Self::Reaction,
+        Self::Sparkle,
+        Self::Supernova,
+        Self::Waveform,
+    ];
+
+    /// Its folder in the pack; none for the mix of them all.
+    #[cfg_attr(not(any(projectm, test)), allow(dead_code))]
+    pub fn folder(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Mix => return None,
+            Self::Dancer => "Dancer",
+            Self::Drawing => "Drawing",
+            Self::Fractal => "Fractal",
+            Self::Geometric => "Geometric",
+            Self::Hypnotic => "Hypnotic",
+            Self::Particles => "Particles",
+            Self::Reaction => "Reaction",
+            Self::Sparkle => "Sparkle",
+            Self::Supernova => "Supernova",
+            Self::Waveform => "Waveform",
+        })
+    }
+
+    /// As the visualizer setting saves it: the mix as MilkDrop was saved before it had slots.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Mix => "milkdrop",
+            Self::Dancer => "milkdrop-dancer",
+            Self::Drawing => "milkdrop-drawing",
+            Self::Fractal => "milkdrop-fractal",
+            Self::Geometric => "milkdrop-geometric",
+            Self::Hypnotic => "milkdrop-hypnotic",
+            Self::Particles => "milkdrop-particles",
+            Self::Reaction => "milkdrop-reaction",
+            Self::Sparkle => "milkdrop-sparkle",
+            Self::Supernova => "milkdrop-supernova",
+            Self::Waveform => "milkdrop-waveform",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Mix => crate::tr!("milkdrop-mix"),
+            Self::Dancer => crate::tr!("milkdrop-dancer"),
+            Self::Drawing => crate::tr!("milkdrop-drawing"),
+            Self::Fractal => crate::tr!("milkdrop-fractal"),
+            Self::Geometric => crate::tr!("milkdrop-geometric"),
+            Self::Hypnotic => crate::tr!("milkdrop-hypnotic"),
+            Self::Particles => crate::tr!("milkdrop-particles"),
+            Self::Reaction => crate::tr!("milkdrop-reaction"),
+            Self::Sparkle => crate::tr!("milkdrop-sparkle"),
+            Self::Supernova => crate::tr!("milkdrop-supernova"),
+            Self::Waveform => crate::tr!("milkdrop-waveform"),
+        }
+    }
+
+    #[cfg_attr(not(projectm), allow(dead_code))]
+    fn index(self) -> usize {
+        Self::ALL.iter().position(|&k| k == self).unwrap_or(0)
+    }
+}
+
 /// What the listener chose for it, saved with the other visualizer settings.
 pub struct Settings {
     /// Seconds before the next preset fades in; 0 keeps the one showing.
     pub secs: u32,
-    /// Kinds of preset (the pack's folders) left out when the next is picked.
-    pub kinds_off: Vec<String>,
     /// The preset showing last, to start from next time.
     pub last: String,
 }
 
 impl Settings {
     pub fn load(get: &dyn Fn(&str) -> Option<String>) -> Self {
-        Self {
-            secs: get("visualizer_milk_secs").and_then(|v| v.parse().ok()).filter(|s| SECS.contains(s)).unwrap_or(30),
-            kinds_off: get("visualizer_milk_kinds_off").map(|v| v.split(',').filter(|k| !k.is_empty()).map(str::to_owned).collect()).unwrap_or_default(),
-            last: get("visualizer_milk_last").unwrap_or_default(),
-        }
+        Self { secs: get("visualizer_milk_secs").and_then(|v| v.parse().ok()).filter(|s| SECS.contains(s)).unwrap_or(30), last: get("visualizer_milk_last").unwrap_or_default() }
     }
 
     pub fn save(&self, set: &mut dyn FnMut(&str, String)) {
         set("visualizer_milk_secs", self.secs.to_string());
-        set("visualizer_milk_kinds_off", self.kinds_off.join(","));
         set("visualizer_milk_last", self.last.clone());
     }
 }
@@ -57,10 +142,11 @@ pub struct Place {
     pub radius: f32,
 }
 
-/// MilkDrop's side of the visualizer: its settings and, where it's built in, projectM and
-/// which preset shows.
+/// MilkDrop's side of the visualizer: its settings, the slot on (which kind of preset) and,
+/// where it's built in, projectM and which preset shows.
 pub struct Milk {
     pub settings: Settings,
+    pub kind: Kind,
     #[cfg(projectm)]
     live: live::Live,
 }
@@ -69,7 +155,7 @@ pub struct Milk {
 impl Milk {
     pub fn new(settings: Settings) -> Self {
         let live = live::Live::new(settings.secs);
-        Self { settings, live }
+        Self { settings, kind: Kind::Mix, live }
     }
 
     /// Whether it can show: built in, drawn with OpenGL, and started (or not tried yet).
@@ -77,12 +163,12 @@ impl Milk {
         self.live.available()
     }
 
-    /// Draws it in `rect`, as `place` says.
+    /// Draws it in `rect`, as `place` says: a preset of the slot on.
     pub fn paint(&mut self, painter: &Painter, rect: Rect, place: Place, status: &Arc<AudioStatus>) {
-        self.live.paint(&mut self.settings, painter, rect, place, status);
+        self.live.paint(&mut self.settings, self.kind, painter, rect, place, status);
     }
 
-    /// B and Shift+B: the next preset, or the one before; its name.
+    /// B and Shift+B: the slot's next preset, or the one before; its name.
     pub fn step(&mut self, forward: bool) -> Option<String> {
         self.live.step(&mut self.settings, forward)
     }
@@ -103,15 +189,16 @@ impl Milk {
         self.live.title()
     }
 
-    fn kinds(&self) -> Vec<&'static str> {
-        live::kinds()
+    /// Dev hook: the flash scan's next bit of work (`YTM_MILK_SCAN`, see `live::scan`).
+    pub fn scan(&mut self, ctx: &egui::Context) {
+        live::scan::frame(ctx);
     }
 }
 
 #[cfg(not(projectm))]
 impl Milk {
     pub fn new(settings: Settings) -> Self {
-        Self { settings }
+        Self { settings, kind: Kind::Mix }
     }
 
     pub fn available(&self) -> bool {
@@ -132,9 +219,7 @@ impl Milk {
         None
     }
 
-    fn kinds(&self) -> Vec<&'static str> {
-        Vec::new()
-    }
+    pub fn scan(&mut self, _ctx: &egui::Context) {}
 }
 
 impl Milk {
@@ -143,11 +228,10 @@ impl Milk {
         if crate::renderer::active() == crate::renderer::Renderer::Wgpu { crate::tr!("milkdrop-needs-opengl") } else { crate::tr!("milkdrop-unavailable") }
     }
 
-    /// Its part of the visualizer picker, while it's one of the styles on: the preset showing
-    /// with buttons for the one before and the next, how long each shows, and which kinds of
-    /// preset come up.
+    /// Its part of the visualizer picker, while one of its slots is on: the preset showing
+    /// with buttons for the one before and the next, and how long each shows.
     pub fn picker(&mut self, ui: &mut Ui) {
-        super::visualizer::heading(ui, crate::tr!("visualizer-milkdrop"));
+        super::visualizer::heading(ui, crate::tr!("milkdrop-preset"));
         if !self.available() {
             ui.add(egui::Label::new(RichText::new(self.why_not()).font(theme::regular(12.0)).color(theme::text_dim())).wrap());
             return;
@@ -177,47 +261,7 @@ impl Milk {
                 }
             }
         });
-        let kinds = self.kinds();
-        if kinds.len() > 1 {
-            super::visualizer::heading(ui, crate::tr!("milkdrop-kinds"));
-            let all = kinds.len();
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-                for kind in kinds {
-                    let on = !self.settings.kinds_off.iter().any(|k| k == kind);
-                    if widgets::default_chip(ui, kind_label(kind), on).clicked() {
-                        if !on {
-                            self.settings.kinds_off.retain(|k| k != kind);
-                        } else if self.settings.kinds_off.len() + 1 < all {
-                            // At least one kind stays on.
-                            self.settings.kinds_off.push(kind.to_owned());
-                        }
-                    }
-                }
-            });
-        }
     }
-}
-
-/// A kind of preset (a folder of the pack's) as the picker names it.
-fn kind_label(kind: &str) -> &str {
-    kind_name(kind).unwrap_or(kind)
-}
-
-fn kind_name(kind: &str) -> Option<&'static str> {
-    Some(match kind {
-        "Dancer" => crate::tr!("milkdrop-dancer"),
-        "Drawing" => crate::tr!("milkdrop-drawing"),
-        "Fractal" => crate::tr!("milkdrop-fractal"),
-        "Geometric" => crate::tr!("milkdrop-geometric"),
-        "Hypnotic" => crate::tr!("milkdrop-hypnotic"),
-        "Particles" => crate::tr!("milkdrop-particles"),
-        "Reaction" => crate::tr!("milkdrop-reaction"),
-        "Sparkle" => crate::tr!("milkdrop-sparkle"),
-        "Supernova" => crate::tr!("milkdrop-supernova"),
-        "Waveform" => crate::tr!("milkdrop-waveform"),
-        _ => return None,
-    })
 }
 
 /// The presets built in: `assets/milkdrop/make_pack.py`'s file, its index read once, each
@@ -461,6 +505,7 @@ mod chooser {
 /// projectM itself, run in egui's paint callbacks, and which preset it shows.
 #[cfg(projectm)]
 mod live {
+    use std::collections::HashSet;
     use std::ffi::{CStr, CString, c_char, c_void};
     use std::sync::{Arc, Mutex, MutexGuard, Once, PoisonError};
     use std::time::{Duration, Instant};
@@ -470,7 +515,7 @@ mod live {
 
     use super::chooser::Chooser;
     use super::pack::{self, Pack};
-    use super::{Place, Settings};
+    use super::{Kind, Place, Settings};
     use crate::audio::AudioStatus;
     use crate::audio::spectrum::Pcm;
 
@@ -524,6 +569,7 @@ mod live {
         fn projectm_set_preset_switch_failed_event_callback(pm: Handle, callback: Option<SwitchFailed>, user: *mut c_void);
         fn projectm_set_log_callback(callback: Option<LogFn>, current_thread_only: bool, user: *mut c_void);
         fn projectm_set_log_level(level: i32, current_thread_only: bool);
+        fn projectm_set_frame_time(pm: Handle, seconds_since_first_frame: f64);
         fn ytm_projectm_render(pm: Handle, fbo: u32) -> bool;
         fn ytm_projectm_resize(pm: Handle, width: usize, height: usize) -> bool;
         fn ytm_projectm_load(pm: Handle, data: *const c_char, smooth: bool) -> bool;
@@ -842,6 +888,26 @@ void main() {
             }
         }
 
+        /// The scan's frame (`scan`): projectM's clock at `t` seconds, `sound` (stereo, as
+        /// much as a frame's worth) in, a frame drawn, and its pixels read back into `pixels`
+        /// (RGBA, bottom row first). Whether projectM drew it.
+        unsafe fn scan_frame(&mut self, gl: &glow::Context, sound: &[f32], t: f64, pixels: &mut [u8]) -> bool {
+            unsafe {
+                before_projectm(gl);
+                projectm_set_frame_time(self.pm, t);
+                for chunk in sound.chunks(self.max_samples * 2) {
+                    projectm_pcm_add_float(self.pm, chunk.as_ptr(), (chunk.len() / 2) as u32, STEREO);
+                }
+                let drawn = ytm_projectm_render(self.pm, self.fbo.0.get());
+                if drawn {
+                    gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(self.fbo));
+                    gl.read_pixels(0, 0, self.size[0], self.size[1], glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelPackData::Slice(Some(pixels)));
+                }
+                after_projectm(gl);
+                drawn
+            }
+        }
+
         /// The texture onto the frame, over the callback's rect: behind everything, laid on
         /// where it's bright (the backdrop showing through its dark parts); on the cover or a
         /// video, lit onto the picture under it (screen blending).
@@ -1018,15 +1084,16 @@ void main() {
         }
     }
 
-    /// The kinds of preset in the pack, for the picker.
-    pub(super) fn kinds() -> Vec<&'static str> {
-        pack::get().map(|p| p.kinds.iter().map(String::as_str).collect()).unwrap_or_default()
-    }
-
     /// The UI's side: which preset shows, and what it asks of the paint callbacks.
     pub(super) struct Live {
         shared: Arc<Mutex<Shared>>,
-        chooser: Chooser,
+        /// Each slot's own presets shown (`Kind::ALL`'s order), so going back to one goes on
+        /// where it was.
+        choosers: Vec<Chooser>,
+        /// The slot showing.
+        kind: Kind,
+        /// Presets that wouldn't load, in any slot.
+        failed: HashSet<usize>,
         /// The preset showing (or on its way), by its index in the pack.
         showing: Option<usize>,
         /// Whether it faded in: one that fails is replaced the same way.
@@ -1039,7 +1106,8 @@ void main() {
         pub(super) fn new(secs: u32) -> Self {
             let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0x9e37_79b9_7f4a_7c15, |d| d.as_nanos() as u64);
             let shared = Shared { secs, secs_new: true, ..Default::default() };
-            Self { shared: Arc::new(Mutex::new(shared)), chooser: Chooser::new(seed), showing: None, smooth: false, secs }
+            let choosers = (0..Kind::ALL.len() as u64).map(|k| Chooser::new(seed ^ k.wrapping_mul(0x9e37_79b9_7f4a_7c15))).collect();
+            Self { shared: Arc::new(Mutex::new(shared)), choosers, kind: Kind::Mix, failed: HashSet::new(), showing: None, smooth: false, secs }
         }
 
         fn shared(&self) -> MutexGuard<'_, Shared> {
@@ -1057,7 +1125,8 @@ void main() {
         /// Shows preset `i`: loaded at the next paint.
         fn queue(&mut self, settings: &mut Settings, pack: &Pack, i: usize, smooth: bool) {
             let Some(text) = pack.text(i).and_then(|t| CString::new(t).ok()) else {
-                self.chooser.failed(i);
+                self.failed.insert(i);
+                self.choosers[self.kind.index()].failed(i);
                 return;
             };
             settings.last = pack.name(i).to_owned();
@@ -1068,16 +1137,13 @@ void main() {
             s.current = Some((i, text));
         }
 
-        /// The next preset (B, or projectM's timer), or the one before (Shift+B).
+        /// The slot's next preset (B, or projectM's timer), or the one before (Shift+B).
         fn go(&mut self, settings: &mut Settings, forward: bool, smooth: bool) -> Option<usize> {
             let pack = pack::get()?;
-            let allowed = |i: usize| !settings.kinds_off.iter().any(|k| k == pack.kind(i));
-            let i = if forward {
-                // With every preset of the kinds on failed, any other.
-                self.chooser.forward(pack.len(), &allowed).or_else(|| self.chooser.forward(pack.len(), &|_| true))
-            } else {
-                self.chooser.back(&allowed)
-            }?;
+            let (folder, failed) = (self.kind.folder(), &self.failed);
+            let allowed = |i: usize| folder.is_none_or(|f| pack.kind(i) == f) && !failed.contains(&i);
+            let chooser = &mut self.choosers[self.kind.index()];
+            let i = if forward { chooser.forward(pack.len(), &allowed) } else { chooser.back(&allowed) }?;
             self.queue(settings, pack, i, smooth);
             Some(i)
         }
@@ -1087,24 +1153,27 @@ void main() {
             Some(pack::get()?.title(i).to_owned())
         }
 
-        /// The first preset: the one last shown, if it's still of a kind on.
-        fn start(&mut self, settings: &mut Settings) {
+        /// The slot's first preset: the one it showed last this run, else the one shown last
+        /// of all if it's of this slot, else a new one. Fading in from another slot's.
+        fn start(&mut self, settings: &mut Settings, smooth: bool) {
             let Some(pack) = pack::get() else { return };
-            let last = pack.find(&settings.last).filter(|&i| !settings.kinds_off.iter().any(|k| k == pack.kind(i)));
-            match last {
-                Some(i) => {
-                    self.chooser.show(i);
-                    self.queue(settings, pack, i, false);
-                }
-                None => {
-                    self.go(settings, true, false);
-                }
+            let folder = self.kind.folder();
+            let chooser = &mut self.choosers[self.kind.index()];
+            if let Some(i) = chooser.current().filter(|i| !self.failed.contains(i)) {
+                self.queue(settings, pack, i, smooth);
+            } else if let Some(i) = pack.find(&settings.last).filter(|&i| folder.is_none_or(|f| pack.kind(i) == f) && !self.failed.contains(&i)) {
+                chooser.show(i);
+                self.queue(settings, pack, i, smooth);
+            } else {
+                self.go(settings, true, smooth);
             }
         }
 
-        pub(super) fn paint(&mut self, settings: &mut Settings, painter: &Painter, rect: Rect, place: Place, status: &Arc<AudioStatus>) {
-            if self.showing.is_none() {
-                self.start(settings);
+        pub(super) fn paint(&mut self, settings: &mut Settings, kind: Kind, painter: &Painter, rect: Rect, place: Place, status: &Arc<AudioStatus>) {
+            if self.showing.is_none() || self.kind != kind {
+                let smooth = self.showing.is_some();
+                self.kind = kind;
+                self.start(settings, smooth);
             }
             if self.secs != settings.secs {
                 self.secs = settings.secs;
@@ -1127,11 +1196,13 @@ void main() {
                 (std::mem::take(&mut s.failed), std::mem::take(&mut s.asked), s.fails_in_row >= GIVE_UP, idle)
             };
             let mut again = false;
+            let chooser = &mut self.choosers[self.kind.index()];
             for i in failed {
-                self.chooser.failed(i);
+                self.failed.insert(i);
+                chooser.failed(i);
                 if self.showing == Some(i) {
                     // projectM kept the one before.
-                    self.showing = self.chooser.current();
+                    self.showing = chooser.current();
                     again = !give_up;
                 }
             }
@@ -1162,6 +1233,298 @@ void main() {
                 // SAFETY: the app closing hands over the GL context, current.
                 unsafe { e.destroy(gl) };
             }
+        }
+    }
+
+    /// Dev hook: `YTM_MILK_SCAN=<file>` measures how each built-in preset's brightness swings,
+    /// to find the ones that flash the whole screen (they go in assets/milkdrop/skip.txt). Each
+    /// plays four seconds of made-up dance music at 60 frames a second, as fast as the GPU
+    /// draws (projectM's clock set by the frame), into a small texture read back after every
+    /// frame. The file gets a line per preset: its name, `ok` (or `failed` to load, or
+    /// `crashed` if the app died on it), then the relative luminance (‰) of the whole frame at
+    /// each frame, and of each quarter of it, tab-separated. A file already there is carried
+    /// on. `YTM_MILK_SCAN_PART=k/n` takes every n-th preset from the k-th,
+    /// `YTM_MILK_SCAN_ONLY=<file>` the presets named in it (one a line), and
+    /// `YTM_MILK_SCAN_SHOTS=<dir>` saves a sheet of each one's frames there. The app quits
+    /// when it's done.
+    pub(in crate::ui::milkdrop) mod scan {
+        use std::collections::HashSet;
+        use std::io::Write;
+        use std::path::PathBuf;
+
+        use super::*;
+
+        const SIZE: [i32; 2] = [192, 108];
+        /// Frames each preset plays; the first second only settles it.
+        const FRAMES: u32 = 240;
+        const RATE: f64 = 48_000.0;
+        /// The sound in a frame at 60 a second.
+        const PER_FRAME: usize = 800;
+        /// The sheet: every 3rd frame from the second one on, 6 across and 4 down.
+        const SHEET: (u32, u32, u32) = (60, 3, 24);
+
+        /// Made-up dance music, the same for every preset: a kick on every beat at 126 a
+        /// minute, a snare on two and four, hats on the eighths, a bass line, a chord and a
+        /// little arpeggio.
+        struct Synth {
+            n: u64,
+            rng: u32,
+            lp: f32,
+        }
+
+        impl Synth {
+            fn new() -> Self {
+                Self { n: 0, rng: 0x1234_5678, lp: 0.0 }
+            }
+
+            fn fill(&mut self, frames: usize, out: &mut Vec<f32>) {
+                use std::f64::consts::TAU;
+                const BEAT: f64 = 60.0 / 126.0;
+                out.clear();
+                for _ in 0..frames {
+                    let t = self.n as f64 / RATE;
+                    self.n += 1;
+                    let b = t / BEAT;
+                    let tb = b.fract() * BEAT;
+                    // A falling sine: 148 Hz down to 48.
+                    let kick = (TAU * (48.0 * tb + 3.5 * (1.0 - (-tb / 0.035).exp()))).sin() * (-tb / 0.13).exp() * 0.9;
+                    self.rng = self.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    let noise = f64::from(self.rng >> 8) / f64::from(1u32 << 24) * 2.0 - 1.0;
+                    let snare = if (b as u64) % 2 == 1 { noise * (-tb / 0.08).exp() * 0.35 + (TAU * 190.0 * tb).sin() * (-tb / 0.05).exp() * 0.2 } else { 0.0 };
+                    self.lp += (noise as f32 - self.lp) * 0.35;
+                    let t8 = (b * 2.0).fract() * BEAT / 2.0;
+                    let hat = f64::from(noise as f32 - self.lp) * (-t8 / 0.02).exp() * 0.14;
+                    let f = [55.0, 55.0, 65.41, 49.0][(b / 2.0) as usize % 4];
+                    let bass = (2.0 * (t * f).fract() - 1.0) * 0.2 * (1.0 - 0.7 * (-tb / 0.1).exp());
+                    let chord = [220.0, 277.18, 329.63].iter().map(|f| (TAU * f * t).sin()).sum::<f64>() * 0.04 * (0.7 + 0.3 * (TAU * 0.25 * t).sin());
+                    let t16 = (b * 4.0).fract() * BEAT / 4.0;
+                    let lead = (TAU * [880.0, 1108.73, 1318.51, 1760.0][(b * 4.0) as usize % 4] * t).sin() * (-t16 / 0.08).exp() * 0.08;
+                    let both = kick + snare + bass + chord;
+                    out.push((both + hat * 0.8 + lead).clamp(-1.0, 1.0) as f32);
+                    out.push((both + hat + lead * 0.7).clamp(-1.0, 1.0) as f32);
+                }
+            }
+        }
+
+        /// The preset playing: its index, its next frame, the luminance so far (the whole frame
+        /// and its quarters) and the sheet of its frames.
+        struct Current {
+            i: usize,
+            frame: u32,
+            series: [Vec<u16>; 5],
+            sheet: Option<image::RgbaImage>,
+        }
+
+        pub(super) struct Scan {
+            out: std::fs::File,
+            todo: Vec<usize>,
+            at: usize,
+            engine: Option<Engine>,
+            /// Presets loaded into this projectM: a new one every so many.
+            loaded: usize,
+            current: Option<Current>,
+            synth: Synth,
+            sound: Vec<f32>,
+            pixels: Vec<u8>,
+            /// sRGB to linear light.
+            lin: [f32; 256],
+            shots: Option<PathBuf>,
+            started: Instant,
+            done: usize,
+        }
+
+        impl Scan {
+            fn new() -> Option<Self> {
+                let var = crate::ui::dev::dev_var;
+                let path = PathBuf::from(var("YTM_MILK_SCAN")?);
+                let pack = pack::get()?;
+                // What an earlier run finished; one it started on and never finished crashed it.
+                let (mut done, mut started) = (HashSet::new(), Vec::new());
+                for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+                    let mut cols = line.split('\t');
+                    match (cols.next(), cols.next()) {
+                        (Some(name), Some("started")) => started.push(name.to_owned()),
+                        (Some(name), Some(_)) => {
+                            done.insert(name.to_owned());
+                        }
+                        _ => {}
+                    }
+                }
+                let mut out = std::fs::OpenOptions::new().create(true).append(true).open(&path).ok()?;
+                for name in started {
+                    if done.insert(name.clone()) {
+                        log::warn!("MilkDrop scan: {name} crashed the last run");
+                        writeln!(out, "{name}\tcrashed").ok()?;
+                    }
+                }
+                let part = var("YTM_MILK_SCAN_PART").and_then(|p| p.split_once('/')).and_then(|(k, n)| Some((k.parse::<usize>().ok()?, n.parse::<usize>().ok()?.max(1))));
+                let only: Option<HashSet<String>> = var("YTM_MILK_SCAN_ONLY").map(|f| std::fs::read_to_string(f).unwrap_or_default().lines().filter(|l| !l.is_empty()).map(str::to_owned).collect());
+                let todo: Vec<usize> = (0..pack.len())
+                    .filter(|&i| part.is_none_or(|(k, n)| i % n == k))
+                    .filter(|&i| only.as_ref().is_none_or(|o| o.contains(pack.name(i))))
+                    .filter(|&i| !done.contains(pack.name(i)))
+                    .collect();
+                log::info!("MilkDrop scan: {} presets to go into {}", todo.len(), path.display());
+                let lin = std::array::from_fn(|v| {
+                    let c = v as f32 / 255.0;
+                    if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+                });
+                let shots = var("YTM_MILK_SCAN_SHOTS").map(PathBuf::from);
+                Some(Self {
+                    out,
+                    todo,
+                    at: 0,
+                    engine: None,
+                    loaded: 0,
+                    current: None,
+                    synth: Synth::new(),
+                    sound: Vec::new(),
+                    pixels: vec![0; (SIZE[0] * SIZE[1] * 4) as usize],
+                    lin,
+                    shots,
+                    started: Instant::now(),
+                    done: 0,
+                })
+            }
+
+            /// As much of the scan as fits in a second, then back to the window. A frame can be
+            /// that far apart: Windows holds back a covered window's frames, and several copies
+            /// scanning side by side cover one another.
+            unsafe fn work(&mut self, gl: &glow::Context) {
+                let until = Instant::now() + Duration::from_millis(1000);
+                while Instant::now() < until {
+                    if self.current.is_none() && !unsafe { self.begin(gl) } {
+                        log::info!("MilkDrop scan: done, {} presets in {:.0} s", self.done, self.started.elapsed().as_secs_f32());
+                        if let Some(e) = self.engine.take() {
+                            unsafe { e.destroy(gl) };
+                        }
+                        std::process::exit(0);
+                    }
+                    unsafe { self.step(gl) };
+                }
+            }
+
+            /// The next preset loaded; false when there are none left.
+            unsafe fn begin(&mut self, gl: &glow::Context) -> bool {
+                let Some(pack) = pack::get() else { return false };
+                while let Some(&i) = self.todo.get(self.at) {
+                    self.at += 1;
+                    let name = pack.name(i);
+                    // Written first, so a preset that takes the app down is known for one.
+                    if writeln!(self.out, "{name}\tstarted").is_err() {
+                        return false;
+                    }
+                    if self.loaded >= 150
+                        && let Some(e) = self.engine.take()
+                    {
+                        unsafe { e.destroy(gl) };
+                    }
+                    if self.engine.is_none() {
+                        match unsafe { Engine::new(gl, SIZE) } {
+                            Ok(mut e) => {
+                                unsafe { e.set_secs(0) };
+                                self.engine = Some(e);
+                                self.loaded = 0;
+                            }
+                            Err(why) => {
+                                log::warn!("MilkDrop scan: projectM won't start: {why}");
+                                return false;
+                            }
+                        }
+                    }
+                    let Some(e) = self.engine.as_mut() else { return false };
+                    self.loaded += 1;
+                    let text = pack.text(i).and_then(|t| CString::new(t).ok());
+                    let loaded = match text {
+                        Some(text) => unsafe { e.load(gl, &text, false) },
+                        None => Err("unreadable".into()),
+                    };
+                    if let Err(why) = loaded {
+                        let _ = writeln!(self.out, "{name}\tfailed\t{}", why.replace(['\t', '\n', '\r'], " "));
+                        self.done += 1;
+                        continue;
+                    }
+                    self.synth = Synth::new();
+                    let sheet = self.shots.as_ref().map(|_| image::RgbaImage::new(SIZE[0] as u32 * 6, SIZE[1] as u32 * 4));
+                    self.current = Some(Current { i, frame: 0, series: Default::default(), sheet });
+                    return true;
+                }
+                false
+            }
+
+            /// The playing preset's next frame, measured; its line once it has played.
+            unsafe fn step(&mut self, gl: &glow::Context) {
+                let (Some(cur), Some(e), Some(pack)) = (self.current.as_mut(), self.engine.as_mut(), pack::get()) else { return };
+                self.synth.fill(PER_FRAME, &mut self.sound);
+                if !unsafe { e.scan_frame(gl, &self.sound, f64::from(cur.frame) / 60.0, &mut self.pixels) } {
+                    let _ = writeln!(self.out, "{}\tfailed\tprojectM stopped drawing", pack.name(cur.i));
+                    self.current = None;
+                    if let Some(e) = self.engine.take() {
+                        unsafe { e.destroy(gl) };
+                    }
+                    return;
+                }
+                let [w, h] = SIZE.map(|v| v as usize);
+                let (mut all, mut quarters) = (0.0f64, [0.0f64; 4]);
+                for (n, p) in self.pixels.as_chunks::<4>().0.iter().enumerate() {
+                    let l = f64::from(0.2126 * self.lin[p[0] as usize] + 0.7152 * self.lin[p[1] as usize] + 0.0722 * self.lin[p[2] as usize]);
+                    let (x, y) = (n % w, n / w);
+                    all += l;
+                    quarters[usize::from(y < h / 2) * 2 + usize::from(x >= w / 2)] += l;
+                }
+                let permille = |sum: f64, of: usize| (sum / of as f64 * 1000.0).round() as u16;
+                cur.series[0].push(permille(all, w * h));
+                for (q, sum) in quarters.iter().enumerate() {
+                    cur.series[q + 1].push(permille(*sum, w * h / 4));
+                }
+                let (first, every, count) = SHEET;
+                if let Some(sheet) = cur.sheet.as_mut()
+                    && cur.frame >= first
+                    && (cur.frame - first).is_multiple_of(every)
+                    && (cur.frame - first) / every < count
+                {
+                    let k = (cur.frame - first) / every;
+                    let (ox, oy) = ((k % 6) * w as u32, (k / 6) * h as u32);
+                    for (n, p) in self.pixels.as_chunks::<4>().0.iter().enumerate() {
+                        // Read back bottom row first.
+                        let (x, y) = ((n % w) as u32, (h - 1 - n / w) as u32);
+                        sheet.put_pixel(ox + x, oy + y, image::Rgba([p[0], p[1], p[2], 255]));
+                    }
+                }
+                cur.frame += 1;
+                if cur.frame < FRAMES {
+                    return;
+                }
+                let name = pack.name(cur.i);
+                let series: Vec<String> = cur.series.iter().map(|s| s.iter().map(u16::to_string).collect::<Vec<_>>().join(" ")).collect();
+                let _ = writeln!(self.out, "{name}\tok\t{}", series.join("\t"));
+                if let (Some(dir), Some(sheet)) = (self.shots.as_ref(), cur.sheet.as_ref()) {
+                    let file: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
+                    if let Err(e) = sheet.save(dir.join(format!("{file}.png"))) {
+                        log::warn!("MilkDrop scan: sheet for {name} not saved: {e}");
+                    }
+                }
+                self.current = None;
+                self.done += 1;
+                if self.done.is_multiple_of(50) {
+                    let secs = self.started.elapsed().as_secs_f32();
+                    log::info!("MilkDrop scan: {} of {} in {secs:.0} s", self.done, self.todo.len());
+                }
+            }
+        }
+
+        /// Every frame of the window: the scan's next bit of work, when `YTM_MILK_SCAN` is set.
+        pub(in crate::ui::milkdrop) fn frame(ctx: &egui::Context) {
+            static SCAN: std::sync::OnceLock<Option<Arc<Mutex<Scan>>>> = std::sync::OnceLock::new();
+            let Some(scan) = SCAN.get_or_init(|| Scan::new().map(|s| Arc::new(Mutex::new(s)))) else { return };
+            ctx.request_repaint();
+            let scan = scan.clone();
+            let cb = eframe::egui_glow::CallbackFn::new(move |_info, painter| {
+                let mut s = scan.lock().unwrap_or_else(PoisonError::into_inner);
+                // SAFETY: egui runs paint callbacks with its GL context current.
+                unsafe { s.work(painter.gl()) };
+            });
+            ctx.layer_painter(egui::LayerId::background()).add(egui::PaintCallback { rect: Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1.0, 1.0)), callback: Arc::new(cb) });
         }
     }
 
@@ -1224,26 +1587,31 @@ mod tests {
     }
 
     #[test]
-    fn every_kind_of_preset_has_its_own_name() {
+    fn every_folder_of_the_pack_is_a_slot_of_its_own_with_presets_in_it() {
         let pack = pack::get().unwrap();
-        for kind in &pack.kinds {
-            assert!(kind_name(kind).is_some(), "{kind} has no name in locales/");
+        let folders: Vec<&str> = Kind::ALL.iter().filter_map(|k| k.folder()).collect();
+        assert_eq!(pack.kinds, folders);
+        for kind in Kind::ALL {
+            let n = (0..pack.len()).filter(|&i| kind.folder().is_none_or(|f| pack.kind(i) == f)).count();
+            assert!(n >= 100, "{kind:?} has only {n} presets");
+            assert!(!kind.label().is_empty());
         }
+        // The mix keeps the key MilkDrop had before it had slots.
+        assert_eq!(Kind::Mix.key(), "milkdrop");
     }
 
     #[test]
     fn milkdrop_settings_survive_a_save() {
         let mut saved = std::collections::HashMap::new();
         let mut s = Settings::load(&|_| None);
-        assert_eq!((s.secs, s.kinds_off.len(), s.last.as_str()), (30, 0, ""));
+        assert_eq!((s.secs, s.last.as_str()), (30, ""));
         s.secs = 0;
-        s.kinds_off = vec!["Reaction".into(), "Waveform".into()];
         s.last = "Fractal/a/b".into();
         s.save(&mut |k, v| {
             saved.insert(k.to_owned(), v);
         });
         let back = Settings::load(&|k| saved.get(k).cloned());
-        assert_eq!((back.secs, back.kinds_off, back.last), (0, vec!["Reaction".to_owned(), "Waveform".to_owned()], "Fractal/a/b".to_owned()));
+        assert_eq!((back.secs, back.last), (0, "Fractal/a/b".to_owned()));
         // Something the picker doesn't offer is the usual half minute.
         saved.insert("visualizer_milk_secs".into(), "7".into());
         assert_eq!(Settings::load(&|k| saved.get(k).cloned()).secs, 30);

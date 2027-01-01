@@ -1,18 +1,19 @@
 //! Now playing's visualizers, after the set ThemeSong for YouTube Music offers: the same
 //! looks (Wavy, Bars, Circles, Experimental, Spider-Verse, Disco Ball, Snowfall, Retro
-//! bars), each drawn here from scratch with egui shapes; a few of this fork's own (Starfield,
-//! Sunburst, Ridges, Fireworks, Aurora); and MilkDrop's presets, through projectM
-//! (milkdrop.rs). Several can show at once, each at its own depth. Picked from the player
-//! bar's visualizer button (in full screen, the header's), with V and Shift+V, or in
+//! bars), each drawn here from scratch with egui shapes; this fork's own (Starfield,
+//! Sunburst, Ridges, Fireworks, Aurora, Tunnel, Lasers, Synthwave, Lava lamp, Ripples,
+//! Oscilloscope, Helix, Fire); and MilkDrop's presets through projectM (milkdrop.rs), a slot
+//! for each kind of them. Several can show at once, each at its own depth. Picked from the
+//! player bar's visualizer button (in full screen, the header's), with V and Shift+V, or in
 //! Settings › Appearance › Visualizer, behind everything or on the cover, and on a music
-//! video or behind it.
+//! video or behind it. The first one ever turned on waits for a photosensitivity warning.
 
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
 
 use egui::{Color32, Painter, Pos2, Rect, RichText, Shape, Stroke, Ui, Vec2, pos2, vec2};
 
-use super::milkdrop::{self, Place};
+use super::milkdrop::{self, Kind, Place};
 use super::{App, widgets};
 use crate::audio::spectrum::{BARS, WAVE};
 use crate::theme;
@@ -35,11 +36,22 @@ pub enum Style {
     Ridges,
     Fireworks,
     Aurora,
-    Milkdrop,
+    Tunnel,
+    Lasers,
+    Synthwave,
+    LavaLamp,
+    Ripples,
+    Oscilloscope,
+    Helix,
+    Fire,
+    /// MilkDrop's presets of one kind, or all of them mixed, through projectM.
+    Milk(Kind),
 }
 
 impl Style {
-    pub const ALL: [Self; 16] = [
+    /// In the picker's and V's order. A style's variant is saved by its place here, so new
+    /// ones go after the others, before MilkDrop's.
+    pub const ALL: [Self; 34] = [
         Self::Off,
         Self::Classic,
         Self::Wavy,
@@ -55,7 +67,25 @@ impl Style {
         Self::Ridges,
         Self::Fireworks,
         Self::Aurora,
-        Self::Milkdrop,
+        Self::Tunnel,
+        Self::Lasers,
+        Self::Synthwave,
+        Self::LavaLamp,
+        Self::Ripples,
+        Self::Oscilloscope,
+        Self::Helix,
+        Self::Fire,
+        Self::Milk(Kind::Mix),
+        Self::Milk(Kind::Dancer),
+        Self::Milk(Kind::Drawing),
+        Self::Milk(Kind::Fractal),
+        Self::Milk(Kind::Geometric),
+        Self::Milk(Kind::Hypnotic),
+        Self::Milk(Kind::Particles),
+        Self::Milk(Kind::Reaction),
+        Self::Milk(Kind::Sparkle),
+        Self::Milk(Kind::Supernova),
+        Self::Milk(Kind::Waveform),
     ];
 
     fn key(self) -> &'static str {
@@ -75,7 +105,15 @@ impl Style {
             Self::Ridges => "ridges",
             Self::Fireworks => "fireworks",
             Self::Aurora => "aurora",
-            Self::Milkdrop => "milkdrop",
+            Self::Tunnel => "tunnel",
+            Self::Lasers => "lasers",
+            Self::Synthwave => "synthwave",
+            Self::LavaLamp => "lava-lamp",
+            Self::Ripples => "ripples",
+            Self::Oscilloscope => "oscilloscope",
+            Self::Helix => "helix",
+            Self::Fire => "fire",
+            Self::Milk(kind) => kind.key(),
         }
     }
 
@@ -105,20 +143,37 @@ impl Style {
             Self::Ridges => crate::tr!("visualizer-ridges"),
             Self::Fireworks => crate::tr!("visualizer-fireworks"),
             Self::Aurora => crate::tr!("visualizer-aurora"),
-            Self::Milkdrop => crate::tr!("visualizer-milkdrop"),
+            Self::Tunnel => crate::tr!("visualizer-tunnel"),
+            Self::Lasers => crate::tr!("visualizer-lasers"),
+            Self::Synthwave => crate::tr!("visualizer-synthwave"),
+            Self::LavaLamp => crate::tr!("visualizer-lava-lamp"),
+            Self::Ripples => crate::tr!("visualizer-ripples"),
+            Self::Oscilloscope => crate::tr!("visualizer-oscilloscope"),
+            Self::Helix => crate::tr!("visualizer-helix"),
+            Self::Fire => crate::tr!("visualizer-fire"),
+            // Its chip, under the MilkDrop heading.
+            Self::Milk(kind) => kind.label(),
         }
     }
 
     /// The style's own variants, by name; empty for one look only.
     fn variants(self) -> Vec<&'static str> {
+        let (white, accent, rainbow, palette) = (crate::tr!("visualizer-white"), crate::tr!("visualizer-accent"), crate::tr!("visualizer-rainbow"), crate::tr!("visualizer-palette"));
         match self {
-            Self::Bars => vec![crate::tr!("visualizer-rainbow"), crate::tr!("visualizer-accent"), crate::tr!("visualizer-palette"), crate::tr!("visualizer-dancing-palette")],
-            Self::Circles => vec![crate::tr!("visualizer-rainbow"), crate::tr!("visualizer-accent"), crate::tr!("visualizer-palette"), crate::tr!("visualizer-party"), crate::tr!("visualizer-bubbles")],
+            Self::Bars => vec![rainbow, accent, palette, crate::tr!("visualizer-dancing-palette")],
+            Self::Circles => vec![rainbow, accent, palette, crate::tr!("visualizer-party"), crate::tr!("visualizer-bubbles")],
             Self::Experimental => vec![crate::tr!("visualizer-dot-ring"), crate::tr!("visualizer-lines"), crate::tr!("visualizer-ring"), crate::tr!("visualizer-particles")],
-            Self::Starfield | Self::Ridges => vec![crate::tr!("visualizer-white"), crate::tr!("visualizer-accent"), crate::tr!("visualizer-rainbow")],
-            Self::Sunburst => vec![crate::tr!("visualizer-rainbow"), crate::tr!("visualizer-accent"), crate::tr!("visualizer-palette")],
-            Self::Fireworks => vec![crate::tr!("visualizer-rainbow"), crate::tr!("visualizer-palette")],
-            Self::Aurora => vec![crate::tr!("visualizer-northern"), crate::tr!("visualizer-accent"), crate::tr!("visualizer-palette")],
+            Self::Starfield | Self::Ridges => vec![white, accent, rainbow],
+            Self::Sunburst | Self::Helix => vec![rainbow, accent, palette],
+            Self::Fireworks => vec![rainbow, palette],
+            Self::Aurora => vec![crate::tr!("visualizer-northern"), accent, palette],
+            Self::Tunnel => vec![rainbow, accent, white],
+            Self::Lasers => vec![rainbow, crate::tr!("visualizer-green"), accent],
+            Self::Synthwave => vec![crate::tr!("visualizer-sunset"), accent],
+            Self::LavaLamp => vec![crate::tr!("visualizer-orange"), palette, rainbow],
+            Self::Ripples => vec![crate::tr!("visualizer-water"), accent, rainbow],
+            Self::Oscilloscope => vec![crate::tr!("visualizer-green"), white, rainbow],
+            Self::Fire => vec![crate::tr!("visualizer-orange"), crate::tr!("visualizer-blue"), accent],
             _ => Vec::new(),
         }
     }
@@ -127,19 +182,27 @@ impl Style {
     /// what floats over it, and the waveform over all.
     fn depth(self) -> u8 {
         match self {
-            Self::Milkdrop => 0,
-            Self::Aurora => 1,
-            Self::SpiderVerse => 2,
-            Self::DiscoBall => 3,
-            Self::Starfield => 4,
-            Self::Snowfall => 5,
-            Self::Ridges => 6,
-            Self::Classic | Self::Bars | Self::RetroBars => 7,
-            Self::Sunburst => 8,
-            Self::Circles | Self::Experimental => 9,
-            Self::Fireworks => 10,
-            Self::Wavy => 11,
-            Self::Off => 12,
+            Self::Milk(_) => 0,
+            Self::Synthwave => 1,
+            Self::Aurora => 2,
+            Self::LavaLamp => 3,
+            Self::SpiderVerse => 4,
+            Self::DiscoBall => 5,
+            Self::Tunnel => 6,
+            Self::Starfield => 7,
+            Self::Snowfall => 8,
+            Self::Ridges => 9,
+            Self::Fire => 10,
+            Self::Classic | Self::Bars | Self::RetroBars => 11,
+            Self::Sunburst => 12,
+            Self::Circles | Self::Experimental => 13,
+            Self::Ripples => 14,
+            Self::Helix => 15,
+            Self::Lasers => 16,
+            Self::Fireworks => 17,
+            Self::Oscilloscope => 18,
+            Self::Wavy => 19,
+            Self::Off => 20,
         }
     }
 }
@@ -177,6 +240,59 @@ struct Spark {
     color: Color32,
 }
 
+/// One of Tunnel's rings: how far off (`TUNNEL_FAR` .. 0), its turn, and the spectrum as it
+/// was when it set off.
+struct Ring {
+    z: f32,
+    turn: f32,
+    bands: [f32; TUNNEL_BANDS],
+    hue: f32,
+}
+
+/// A blob of Lava lamp's, bobbing on its own slow curve: across (`x` ± `ax`, in heights) and
+/// up and down (0.5 ± `ay`), each at its own pace; swelling with its band (`at`).
+struct Blob {
+    x: f32,
+    ax: f32,
+    fx: f32,
+    px: f32,
+    ay: f32,
+    fy: f32,
+    py: f32,
+    size: f32,
+    hue: f32,
+    at: f32,
+}
+
+/// A ring spreading on water: where (0..1 across and down), how old, how long it lasts, how
+/// strong, how fast it spreads (shorter sides a second) and how wide its waves.
+struct Ripple {
+    at: Vec2,
+    age: f32,
+    life: f32,
+    power: f32,
+    speed: f32,
+    size: f32,
+    hue: f32,
+}
+
+/// A puff of Fire's flame (0..1 across and down), or an ember flying up off it.
+struct Flame {
+    pos: Vec2,
+    vel: Vec2,
+    life: f32,
+    max: f32,
+    size: f32,
+    ember: bool,
+}
+
+/// What waits for the photosensitivity warning's answer: a style's chip, or V's step.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Pending {
+    Toggle(Style),
+    Step(bool),
+}
+
 /// Tells a kick of the bass from the music around it.
 #[derive(Default)]
 struct Beat {
@@ -208,11 +324,31 @@ const RIDGE_POINTS: usize = 72;
 const RIDGES: usize = 26;
 /// A new line this often (s).
 const RIDGE_EVERY: f32 = 1.0 / 14.0;
+/// Corners of each of Tunnel's rings, and the bands each keeps of the spectrum.
+const TUNNEL_SIDES: usize = 72;
+const TUNNEL_BANDS: usize = 24;
+/// How far off a ring sets out, how far behind the one before, and how much further round
+/// the rainbow (degrees).
+const TUNNEL_FAR: f32 = 6.5;
+const TUNNEL_GAP: f32 = 0.42;
+const TUNNEL_HUE_STEP: f32 = 13.0;
+/// Lasers' emitters along the bottom, and the beams each fans out.
+const EMITTERS: usize = 5;
+const BEAMS: usize = 7;
+/// Oscilloscope's trace plots the waveform against itself this many samples on and twice
+/// that, and keeps this many frames of it glowing as it fades.
+const SCOPE_LAG: usize = 14;
+const SCOPE_TRAILS: usize = 6;
 
 pub struct Vis {
     /// The styles showing, in the order they were turned on; none is Off. They draw
     /// together, each at its own depth (`Style::depth`).
     pub layers: Vec<Style>,
+    /// The photosensitivity warning was agreed to (or visualizers were on from before it):
+    /// turning one on no longer waits for it.
+    pub warned: bool,
+    /// What waits for that warning (`warning`).
+    pending: Option<Pending>,
     /// Each style's chosen variant, by `Style::ALL` index.
     variant: [u8; Style::ALL.len()],
     /// Drawn over the cover rather than behind everything.
@@ -239,9 +375,36 @@ pub struct Vis {
     warp: f32,
     sparks: Vec<Spark>,
     beat: Beat,
+    /// A kick of the bass, for every style that answers one but Fireworks (`Frame::hit`).
+    pulse: Beat,
     /// Ridges' lines, newest last, and the time to the next.
     ridges: VecDeque<[f32; RIDGE_POINTS]>,
     ridge_clock: f32,
+    /// Tunnel's rings, the nearest first, how fast they come and how far it has turned.
+    rings: VecDeque<Ring>,
+    tunnel_speed: f32,
+    tunnel_turn: f32,
+    /// Lasers' sweep, the pattern their fans make (a new one every fourth beat), and where
+    /// each emitter aims, easing toward it.
+    laser_phase: f32,
+    laser_beats: u32,
+    laser_pattern: u8,
+    laser_aim: [f32; EMITTERS],
+    /// Synthwave's floor, scrolled a fraction of a square, and its mountains as shown.
+    grid_scroll: f32,
+    mountains: Vec<f32>,
+    blobs: Vec<Blob>,
+    lava_clock: f32,
+    ripples: Vec<Ripple>,
+    /// Oscilloscope's turn, the peak its size follows, and its last frames, newest last.
+    scope_turn: f32,
+    scope_peak: f32,
+    scope_clock: f32,
+    traces: VecDeque<Vec<Vec2>>,
+    helix_turn: f32,
+    /// Fire's flames and embers, and the part of one due that the last frame didn't start.
+    flames: Vec<Flame>,
+    flame_due: f32,
     palette: Option<(Color32, [Color32; 6])>,
     pub milk: milkdrop::Milk,
 }
@@ -252,17 +415,26 @@ impl Vis {
         for (v, c) in variant.iter_mut().zip(get("visualizer_variants").unwrap_or_default().split(',')) {
             *v = c.parse().unwrap_or(0);
         }
-        // A list ("wavy,milkdrop"), or from before there were layers, one style.
-        let mut layers = Vec::new();
+        // A list ("wavy,milkdrop"), or from before there were layers, one style; MilkDrop's
+        // first slot only, since it shows one at a time.
+        let mut layers: Vec<Style> = Vec::new();
         for k in get("visualizer").unwrap_or_default().split(',') {
             if let Some(s) = Style::from_key(k.trim())
                 && s != Style::Off
                 && !layers.contains(&s)
+                && !(matches!(s, Style::Milk(_)) && layers.iter().any(|l| matches!(l, Style::Milk(_))))
             {
                 layers.push(s);
             }
         }
+        let mut milk = milkdrop::Milk::new(milkdrop::Settings::load(get));
+        if let Some(&Style::Milk(kind)) = layers.iter().find(|l| matches!(l, Style::Milk(_))) {
+            milk.kind = kind;
+        }
         Self {
+            // Someone with visualizers on from before the warning has seen them already.
+            warned: get("visualizer_warned").is_some_and(|v| v == "1") || !layers.is_empty(),
+            pending: None,
             layers,
             variant,
             // Over the cover, as the extension draws over the player, unless moved behind.
@@ -284,10 +456,30 @@ impl Vis {
             warp: 0.0,
             sparks: Vec::new(),
             beat: Beat::default(),
+            pulse: Beat::default(),
             ridges: VecDeque::new(),
             ridge_clock: 0.0,
+            rings: VecDeque::new(),
+            tunnel_speed: 1.0,
+            tunnel_turn: 0.0,
+            laser_phase: 0.0,
+            laser_beats: 0,
+            laser_pattern: 0,
+            laser_aim: [0.0; EMITTERS],
+            grid_scroll: 0.0,
+            mountains: Vec::new(),
+            blobs: Vec::new(),
+            lava_clock: 0.0,
+            ripples: Vec::new(),
+            scope_turn: 0.0,
+            scope_peak: 0.0,
+            scope_clock: 0.0,
+            traces: VecDeque::new(),
+            helix_turn: 0.0,
+            flames: Vec::new(),
+            flame_due: 0.0,
             palette: None,
-            milk: milkdrop::Milk::new(milkdrop::Settings::load(get)),
+            milk,
         }
     }
 
@@ -297,12 +489,13 @@ impl Vis {
         set("visualizer_variants", self.variant.iter().map(u8::to_string).collect::<Vec<_>>().join(","));
         set("visualizer_on_cover", if self.on_cover { "1" } else { "0" }.to_owned());
         set("visualizer_on_video", if self.on_video { "1" } else { "0" }.to_owned());
+        set("visualizer_warned", if self.warned { "1" } else { "0" }.to_owned());
         self.milk.settings.save(set);
     }
 
     /// Whether `style` can show here: MilkDrop only where projectM runs.
     fn can_show(&self, style: Style) -> bool {
-        style != Style::Milkdrop || self.milk.available()
+        !matches!(style, Style::Milk(_)) || self.milk.available()
     }
 
     /// Whether any visualizer shows.
@@ -310,9 +503,9 @@ impl Vis {
         self.layers.iter().any(|&s| self.can_show(s))
     }
 
-    /// Whether MilkDrop is one of those showing.
+    /// Whether one of MilkDrop's slots is among those showing.
     pub(super) fn milk_on(&self) -> bool {
-        self.layers.contains(&Style::Milkdrop) && self.milk.available()
+        self.layers.iter().any(|s| matches!(s, Style::Milk(_))) && self.milk.available()
     }
 
     fn index(style: Style) -> usize {
@@ -334,19 +527,42 @@ impl Vis {
         }
     }
 
+    /// `style` on, over the others; one of MilkDrop's slots in place of any other on.
     fn turn_on(&mut self, style: Style) {
+        if let Style::Milk(kind) = style {
+            self.layers.retain(|s| !matches!(s, Style::Milk(_)));
+            self.milk.kind = kind;
+        }
         self.reset(style);
         self.layers.push(style);
     }
 
-    /// A style chip: on, or off again; Off turns them all off.
+    /// A style chip: on, or off again; Off turns them all off. The first ever turned on
+    /// waits for the photosensitivity warning.
     fn toggle(&mut self, style: Style) {
         if style == Style::Off {
             self.layers.clear();
         } else if let Some(i) = self.layers.iter().position(|&s| s == style) {
             self.layers.remove(i);
+        } else if !self.warned {
+            self.pending = Some(Pending::Toggle(style));
         } else {
             self.turn_on(style);
+        }
+    }
+
+    /// The warning answered: Turn on does what waited for it, and it never asks again.
+    fn answer_warning(&mut self, agreed: bool) {
+        let Some(pending) = self.pending.take() else { return };
+        if !agreed {
+            return;
+        }
+        self.warned = true;
+        match pending {
+            Pending::Toggle(style) => self.toggle(style),
+            Pending::Step(forward) => {
+                self.step_style(forward);
+            }
         }
     }
 
@@ -360,6 +576,12 @@ impl Vis {
             Style::Starfield => self.stars.clear(),
             Style::Fireworks => self.sparks.clear(),
             Style::Ridges => self.ridges.clear(),
+            Style::Tunnel => self.rings.clear(),
+            Style::Synthwave => self.mountains.clear(),
+            Style::LavaLamp => self.blobs.clear(),
+            Style::Ripples => self.ripples.clear(),
+            Style::Oscilloscope => self.traces.clear(),
+            Style::Fire => self.flames.clear(),
             _ => {}
         }
     }
@@ -371,13 +593,23 @@ impl Vis {
 
     /// The next style along (or the one before), round to Off and on: V, Shift+V and the
     /// wheel over the visualizer button. With several on, the newest goes round the styles
-    /// not already on, and the rest stay.
-    pub(super) fn step_style(&mut self, forward: bool) {
+    /// not already on (nor MilkDrop's slots, while another of them is), and the rest stay.
+    /// Whether it changed: the first time ever, it waits for the warning instead.
+    pub(super) fn step_style(&mut self, forward: bool) -> bool {
+        if !self.warned {
+            self.pending = Some(Pending::Step(forward));
+            return false;
+        }
         let mut cycle = self.cycle();
         let newest = self.layers.last().copied().unwrap_or(Style::Off);
         if self.layers.len() > 1 {
             let others = &self.layers[..self.layers.len() - 1];
-            cycle.retain(|s| *s != Style::Off && !others.contains(s));
+            let milk_under = others.iter().any(|s| matches!(s, Style::Milk(_)));
+            cycle.retain(|s| *s != Style::Off && !others.contains(s) && !(milk_under && matches!(s, Style::Milk(_))));
+        }
+        // Every style on under one that can't show here (MilkDrop without OpenGL): nowhere to go.
+        if cycle.is_empty() {
+            return false;
         }
         let n = cycle.len();
         let i = cycle.iter().position(|&s| s == newest).unwrap_or(0);
@@ -388,9 +620,13 @@ impl Vis {
         } else {
             self.set_style(next);
         }
+        true
     }
 
     fn style_name(&self, style: Style) -> String {
+        if let Style::Milk(kind) = style {
+            return format!("{} · {}", crate::tr!("visualizer-milkdrop"), kind.label());
+        }
         match style.variants().get(self.variant_of(style)) {
             Some(v) => format!("{} · {v}", style.label()),
             None => style.label().to_owned(),
@@ -526,6 +762,57 @@ fn ribbon(p: &Painter, top: &[(Pos2, Color32)], bottom: &[(Pos2, Color32)]) {
     p.add(mesh);
 }
 
+/// A soft round glow into `mesh`: `color` in the middle, fading to nothing at `rad`.
+fn glow(mesh: &mut egui::Mesh, at: Pos2, rad: f32, color: Color32) {
+    const SIDES: u32 = 12;
+    let k = mesh.vertices.len() as u32;
+    mesh.colored_vertex(at, color);
+    for i in 0..SIDES {
+        let a = i as f32 / SIDES as f32 * TAU;
+        mesh.colored_vertex(at + vec2(a.cos(), a.sin()) * rad, Color32::TRANSPARENT);
+    }
+    for i in 0..SIDES {
+        mesh.add_triangle(k, k + 1 + i, k + 1 + (i + 1) % SIDES);
+    }
+}
+
+/// A soft beam into `mesh` from `from` to `to`, `w0` and `w1` wide at its ends, `c0` along
+/// its middle fading to `c1`, and nothing at its edges.
+fn beam(mesh: &mut egui::Mesh, from: Pos2, to: Pos2, (w0, w1): (f32, f32), (c0, c1): (Color32, Color32)) {
+    let d = to - from;
+    let len = d.length();
+    if len < 0.5 {
+        return;
+    }
+    let n = vec2(-d.y, d.x) / len;
+    let k = mesh.vertices.len() as u32;
+    for (at, w, c) in [(from, w0, c0), (to, w1, c1)] {
+        mesh.colored_vertex(at + n * w / 2.0, Color32::TRANSPARENT);
+        mesh.colored_vertex(at, c);
+        mesh.colored_vertex(at - n * w / 2.0, Color32::TRANSPARENT);
+    }
+    for (a, b) in [(0, 1), (1, 2)] {
+        mesh.add_triangle(k + a, k + b, k + 3 + a);
+        mesh.add_triangle(k + b, k + 3 + b, k + 3 + a);
+    }
+}
+
+/// The colour at `x` along `stops` (place, colour), in order of place.
+fn ramp(stops: &[(f32, Color32)], x: f32) -> Color32 {
+    let i = stops.iter().position(|(at, _)| *at >= x).unwrap_or(stops.len() - 1);
+    if i == 0 {
+        return stops[0].1;
+    }
+    let ((a, ca), (b, cb)) = (stops[i - 1], stops[i]);
+    theme::lerp_color(ca, cb, (x - a) / (b - a).max(1e-4))
+}
+
+/// `c` darker by `k` (0..1), as opaque as it was.
+fn dim(c: Color32, k: f32) -> Color32 {
+    let u = |v: u8| (v as f32 * k.clamp(0.0, 1.0)).round() as u8;
+    Color32::from_rgba_premultiplied(u(c.r()), u(c.g()), u(c.b()), c.a())
+}
+
 /// What one frame draws from.
 struct Frame<'a> {
     p: &'a Painter,
@@ -543,6 +830,8 @@ struct Frame<'a> {
     over: bool,
     /// The variant of the style drawing.
     variant: usize,
+    /// The bass kicked this frame.
+    hit: bool,
 }
 
 impl Frame<'_> {
@@ -574,11 +863,13 @@ pub(super) fn paint(app: &mut App, painter: &Painter, rect: Rect, k: f32, over: 
     let dt = ((now - vis.last) as f32).clamp(0.0, 0.1);
     vis.last = now;
     let p = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
+    let bars = status.spectrum();
+    let hit = vis.pulse.hit(band(&bars, 0.03).max(band(&bars, 0.08)), dt);
     let mut f = Frame {
         p: &p,
         r: rect,
-        bars: status.spectrum(),
-        wave: if vis.layers.contains(&Style::Wavy) { status.wave() } else { [0.0; WAVE] },
+        bars,
+        wave: if vis.layers.iter().any(|s| matches!(s, Style::Wavy | Style::Oscilloscope)) { status.wave() } else { [0.0; WAVE] },
         dt,
         t: now as f32,
         accent,
@@ -586,34 +877,56 @@ pub(super) fn paint(app: &mut App, painter: &Painter, rect: Rect, k: f32, over: 
         k,
         over,
         variant: 0,
+        hit,
     };
     let mut order: Vec<Style> = vis.layers.iter().copied().filter(|&s| vis.can_show(s)).collect();
     order.sort_by_key(|s| s.depth());
     for style in order {
         f.variant = vis.variant_of(style);
-        match style {
-            Style::Off => {}
-            Style::Classic => classic(&f),
-            Style::Wavy => wavy(vis, &f),
-            Style::Bars => bars(&f),
-            Style::Circles => circles(vis, &f),
-            Style::Experimental => experimental(vis, &f),
-            Style::SpiderVerse => spider_verse(&f),
-            Style::DiscoBall => disco_ball(vis, &f),
-            Style::Snowfall => snowfall(vis, &f),
-            Style::RetroBars => retro_bars(vis, &f),
-            Style::Starfield => starfield(vis, &f),
-            Style::Sunburst => sunburst(&f),
-            Style::Ridges => ridges(vis, &f),
-            Style::Fireworks => fireworks(vis, &f),
-            Style::Aurora => aurora(&f),
-            Style::Milkdrop => vis.milk.paint(&p, rect, Place { k, over, radius }, &status),
+        if let Style::Milk(kind) = style {
+            vis.milk.kind = kind;
+            vis.milk.paint(&p, rect, Place { k, over, radius }, &status);
+        } else {
+            draw(vis, style, &f);
         }
     }
     // New audio every ~3 ms: a frame at every refresh of the screen (vsync and `pace` hold
     // it there), past the 60 fps that frames otherwise wait for (`frame_pace`).
     app.full_rate_frame = true;
     ctx.request_repaint();
+}
+
+/// One of this file's own styles, drawn into `f`.
+fn draw(vis: &mut Vis, style: Style, f: &Frame) {
+    // Too small to show anything, and a size of nothing would divide by it.
+    if f.r.width() < 4.0 || f.r.height() < 4.0 {
+        return;
+    }
+    match style {
+        Style::Off | Style::Milk(_) => {}
+        Style::Classic => classic(f),
+        Style::Wavy => wavy(vis, f),
+        Style::Bars => bars(f),
+        Style::Circles => circles(vis, f),
+        Style::Experimental => experimental(vis, f),
+        Style::SpiderVerse => spider_verse(f),
+        Style::DiscoBall => disco_ball(vis, f),
+        Style::Snowfall => snowfall(vis, f),
+        Style::RetroBars => retro_bars(vis, f),
+        Style::Starfield => starfield(vis, f),
+        Style::Sunburst => sunburst(f),
+        Style::Ridges => ridges(vis, f),
+        Style::Fireworks => fireworks(vis, f),
+        Style::Aurora => aurora(f),
+        Style::Tunnel => tunnel(vis, f),
+        Style::Lasers => lasers(vis, f),
+        Style::Synthwave => synthwave(vis, f),
+        Style::LavaLamp => lava_lamp(vis, f),
+        Style::Ripples => ripples(vis, f),
+        Style::Oscilloscope => oscilloscope(vis, f),
+        Style::Helix => helix(vis, f),
+        Style::Fire => fire(vis, f),
+    }
 }
 
 /// A bar per band along the bottom, in the accent, faint enough for what's over it.
@@ -1184,6 +1497,590 @@ fn aurora(f: &Frame) {
     }
 }
 
+/// Rings of the spectrum flying out of the middle at you, the tunnel bending away into the
+/// distance and twisting, faster with the bass.
+fn tunnel(vis: &mut Vis, f: &Frame) {
+    let r = f.r;
+    let bass = band(&f.bars, 0.03).max(band(&f.bars, 0.1));
+    let want = 1.2 + bass * 3.0 + f.level() * 2.0;
+    let rate = if want > vis.tunnel_speed { 10.0 } else { 1.5 };
+    vis.tunnel_speed += (want - vis.tunnel_speed) * (1.0 - (-f.dt * rate).exp());
+    vis.tunnel_turn += f.dt * (0.25 + f.level() * 0.6);
+    let snapshot = |bars: &[f32; BARS]| -> [f32; TUNNEL_BANDS] { std::array::from_fn(|i| band(bars, i as f32 / (TUNNEL_BANDS - 1) as f32 * 0.85)) };
+    if vis.rings.is_empty() {
+        // A whole tunnel to start with, of the music as it is now.
+        let (mut z, mut hue) = (0.3, (f.t * 40.0).rem_euclid(360.0));
+        while z < TUNNEL_FAR {
+            vis.rings.push_back(Ring { z, turn: vis.tunnel_turn + z * 0.15, bands: snapshot(&f.bars), hue });
+            z += TUNNEL_GAP;
+            hue = (hue + TUNNEL_HUE_STEP) % 360.0;
+        }
+    }
+    let step = f.dt * vis.tunnel_speed;
+    for ring in &mut vis.rings {
+        ring.z -= step;
+    }
+    while vis.rings.front().is_some_and(|ring| ring.z < 0.2) {
+        vis.rings.pop_front();
+    }
+    // A new one far off each time the last has come a gap nearer, a step further round the
+    // rainbow.
+    while let Some((z, hue)) = vis.rings.back().map(|ring| (ring.z + TUNNEL_GAP, (ring.hue + TUNNEL_HUE_STEP) % 360.0)).filter(|&(z, _)| z <= TUNNEL_FAR) {
+        vis.rings.push_back(Ring { z, turn: vis.tunnel_turn, bands: snapshot(&f.bars), hue });
+    }
+    let c = r.center();
+    let reach = r.width().min(r.height()) * if f.over { 0.16 } else { 0.24 };
+    // Far off, its middle drifts: the tunnel bends.
+    let drift = vec2((f.t * 0.31).sin() * r.width() * 0.12, (f.t * 0.23).cos() * r.height() * 0.1);
+    let (ah, asat, _) = to_hsl(f.accent);
+    let at = |bands: &[f32; TUNNEL_BANDS], u: f32| {
+        let x = u.clamp(0.0, 1.0) * (TUNNEL_BANDS - 1) as f32;
+        let i = (x as usize).min(TUNNEL_BANDS - 2);
+        bands[i] + (bands[i + 1] - bands[i]) * (x - i as f32)
+    };
+    let color_of = |ring: &Ring| match f.variant {
+        0 => hsl(ring.hue, 0.95, 0.6),
+        1 => hsl(ah, asat.max(0.5), 0.45 + ring.bands.iter().sum::<f32>() / TUNNEL_BANDS as f32 * 0.35),
+        _ => Color32::from_rgb(235, 240, 255),
+    };
+    // Each ring's corners, the farthest first: the bass at the top, the highs at the bottom,
+    // down both sides.
+    let rings: Vec<(&Ring, Vec<Pos2>)> = vis
+        .rings
+        .iter()
+        .rev()
+        .map(|ring| {
+            let mid = c + drift * (ring.z / TUNNEL_FAR);
+            let pts = (0..TUNNEL_SIDES)
+                .map(|j| {
+                    let u = j as f32 / TUNNEL_SIDES as f32;
+                    let a = u * TAU - TAU / 4.0 + ring.turn;
+                    mid + vec2(a.cos(), a.sin()) * reach / ring.z * (1.0 + 0.45 * at(&ring.bands, 1.0 - (1.0 - 2.0 * u).abs()))
+                })
+                .collect();
+            (ring, pts)
+        })
+        .collect();
+    // Rails along it, under the rings.
+    if let Some((nearest, _)) = rings.last() {
+        let rail = f.c(theme::with_alpha(color_of(nearest), 0.16));
+        for k in (0..TUNNEL_SIDES).step_by(TUNNEL_SIDES / 8) {
+            f.p.add(Shape::line(rings.iter().map(|(_, pts)| pts[k]).collect(), Stroke::new(1.0, rail)));
+        }
+    }
+    for (ring, pts) in rings {
+        // In from the dark far off, and gone just before it would pass you; the far ones
+        // dim, so the end of the tunnel doesn't knot into a bright blot.
+        let fade = ((TUNNEL_FAR - ring.z) / 2.0).min((ring.z - 0.2) / 0.4).clamp(0.0, 1.0);
+        let near = (1.0 - ring.z / TUNNEL_FAR).clamp(0.0, 1.0);
+        let strength = (0.15 + 0.85 * near.powf(1.5)) * fade;
+        let (color, w) = (color_of(ring), (3.2 / ring.z).clamp(0.7, 7.0));
+        f.p.add(Shape::closed_line(pts.clone(), Stroke::new(w * 3.0, f.c(theme::with_alpha(color, 0.14 * strength)))));
+        f.p.add(Shape::closed_line(pts, Stroke::new(w, f.c(theme::with_alpha(color, strength)))));
+    }
+}
+
+/// Fans of laser beams from along the bottom sweeping through haze, each emitter lit by its
+/// own part of the music; every fourth beat they swing into another pattern. Only the beams
+/// light up, never the whole view.
+fn lasers(vis: &mut Vis, f: &Frame) {
+    let r = f.r;
+    if f.hit {
+        vis.laser_beats += 1;
+        if vis.laser_beats.is_multiple_of(4) {
+            vis.laser_pattern = (vis.laser_pattern + 1) % 4;
+        }
+    }
+    vis.laser_phase += f.dt * (0.6 + f.level() * 1.6);
+    let (phase, pattern) = (vis.laser_phase, vis.laser_pattern);
+    let (ah, asat, _) = to_hsl(f.accent);
+    let len = r.width().max(r.height()) * 1.25;
+    let ease = 1.0 - (-f.dt * 3.0).exp();
+    let mut mesh = egui::Mesh::default();
+    for (e, aim_now) in vis.laser_aim.iter_mut().enumerate() {
+        let v = band(&f.bars, [0.03, 0.18, 0.36, 0.58, 0.8][e]);
+        let from = pos2(r.left() + r.width() * (e + 1) as f32 / (EMITTERS + 1) as f32, r.bottom() + 2.0);
+        let side = e as f32 - (EMITTERS - 1) as f32 / 2.0;
+        let sweep = (phase + e as f32 * 1.1).sin();
+        // Side to side together, then in turns, crossed over the middle, and opened out.
+        let aim = match pattern {
+            0 => sweep * 0.5,
+            1 => sweep * if e % 2 == 0 { 0.5 } else { -0.5 },
+            2 => -side * 0.28 + sweep * 0.15,
+            _ => side * 0.3 + sweep * 0.2,
+        };
+        *aim_now += (aim - *aim_now) * ease;
+        let spread = 0.18 + 0.5 * v;
+        let color = match f.variant {
+            0 => hsl(e as f32 * 72.0 + f.t * 20.0, 1.0, 0.6),
+            1 => hsl(115.0 + e as f32 * 8.0, 1.0, 0.55),
+            _ => hsl(ah + side * 12.0, asat.max(0.6), 0.6),
+        };
+        let strength = 0.25 + 0.75 * v;
+        let ends: Vec<Pos2> = (0..BEAMS)
+            .map(|b| {
+                let a = -TAU / 4.0 + *aim_now + (b as f32 / (BEAMS - 1) as f32 - 0.5) * spread;
+                from + vec2(a.cos(), a.sin()) * len
+            })
+            .collect();
+        // The haze between neighbouring beams, lit a little.
+        for pair in ends.windows(2) {
+            let k = mesh.vertices.len() as u32;
+            mesh.colored_vertex(from, f.c(light(color, 0.1 * strength)));
+            mesh.colored_vertex(pair[0], Color32::TRANSPARENT);
+            mesh.colored_vertex(pair[1], Color32::TRANSPARENT);
+            mesh.add_triangle(k, k + 1, k + 2);
+        }
+        let hot = theme::lerp_color(color, Color32::WHITE, 0.35);
+        for &end in &ends {
+            beam(&mut mesh, from, end, (10.0, 34.0), (f.c(light(color, 0.35 * strength)), Color32::TRANSPARENT));
+            beam(&mut mesh, from, end, (2.5, 5.0), (f.c(light(hot, 0.95 * strength)), f.c(light(color, 0.1 * strength))));
+        }
+        glow(&mut mesh, from, 18.0 + 22.0 * v, f.c(light(theme::lerp_color(color, Color32::WHITE, 0.5), 0.8 * strength)));
+    }
+    f.p.add(mesh);
+}
+
+/// A neon sun setting behind mountains the spectrum raises, over a grid floor that scrolls
+/// toward you with the music.
+fn synthwave(vis: &mut Vis, f: &Frame) {
+    const MOUNT: usize = 64;
+    const FAR: f32 = 24.0;
+    let r = f.r;
+    let horizon = r.top() + r.height() * 0.6;
+    let bass = band(&f.bars, 0.03).max(band(&f.bars, 0.1));
+    // The sky high and low, the sun's top and bottom, the grid, the ridges' edge, and night.
+    let [sky_high, sky_low, sun_top, sun_low, grid, edge, night] = match f.variant {
+        0 => [
+            Color32::from_rgb(14, 4, 40),
+            Color32::from_rgb(120, 26, 112),
+            Color32::from_rgb(255, 226, 92),
+            Color32::from_rgb(255, 50, 150),
+            Color32::from_rgb(255, 60, 214),
+            Color32::from_rgb(70, 224, 255),
+            Color32::from_rgb(16, 4, 34),
+        ],
+        _ => {
+            let (h, s, _) = to_hsl(f.accent);
+            let s = s.max(0.6);
+            [hsl(h, s * 0.6, 0.07), hsl(h, s, 0.3), hsl(h + 50.0, s, 0.72), hsl(h - 20.0, s, 0.52), hsl(h, s, 0.6), hsl(h + 180.0, s, 0.66), hsl(h, s * 0.5, 0.07)]
+        }
+    };
+    vgrad(f.p, Rect::from_min_max(r.min, pos2(r.right(), horizon)), &[(0.0, f.c(theme::with_alpha(sky_high, 0.55))), (1.0, f.c(theme::with_alpha(sky_low, 0.75)))]);
+    // The sun and its glow, its lower half cut by stripes drifting down.
+    let rad = r.width().min(r.height()) * 0.24 * (1.0 + 0.06 * bass);
+    let sc = pos2(r.center().x, horizon - rad * 0.38);
+    let mut mesh = egui::Mesh::default();
+    glow(&mut mesh, sc, rad * 1.9, f.c(light(sun_low, 0.35 + 0.25 * bass)));
+    let (top, bottom) = (sc.y - rad, (sc.y + rad).min(horizon));
+    let phase = (f.t * 0.2).fract();
+    let (mut spans, mut y) = (Vec::new(), top);
+    for k in 0..7 {
+        let g = (k as f32 + phase) / 7.0;
+        let (mid, th) = (sc.y + g * rad, rad * (0.015 + 0.11 * g));
+        if mid - th / 2.0 >= bottom {
+            break;
+        }
+        if mid - th / 2.0 > y {
+            spans.push((y, mid - th / 2.0));
+        }
+        y = y.max(mid + th / 2.0);
+    }
+    if y < bottom {
+        spans.push((y, bottom));
+    }
+    let shade = |y: f32| f.c(theme::lerp_color(sun_top, sun_low, (y - top) / (2.0 * rad)));
+    let half = |y: f32| (rad * rad - (y - sc.y).powi(2)).max(0.0).sqrt();
+    for (a, b) in spans {
+        let n = ((b - a) / 3.0).ceil().max(1.0) as usize;
+        let k0 = mesh.vertices.len() as u32;
+        for i in 0..=n {
+            let y = a + (b - a) * i as f32 / n as f32;
+            mesh.colored_vertex(pos2(sc.x - half(y), y), shade(y));
+            mesh.colored_vertex(pos2(sc.x + half(y), y), shade(y));
+            if i > 0 {
+                let k = k0 + i as u32 * 2;
+                mesh.add_triangle(k - 2, k - 1, k);
+                mesh.add_triangle(k - 1, k + 1, k);
+            }
+        }
+    }
+    f.p.add(mesh);
+    // The mountains: low in the middle, where the sun sets, and higher out to the sides, the
+    // bass at the edges; a little rough.
+    if vis.mountains.len() != MOUNT {
+        vis.mountains = vec![0.0; MOUNT];
+    }
+    let ease = 1.0 - (-f.dt * 6.0).exp();
+    for (j, m) in vis.mountains.iter_mut().enumerate() {
+        let d = (j as f32 / (MOUNT - 1) as f32 - 0.5).abs() * 2.0;
+        let rough = 0.65 + 0.35 * ((j * 7919) % 13) as f32 / 13.0;
+        let want = d.powf(1.3) * (0.25 + 0.75 * band(&f.bars, 0.05 + (1.0 - d) * 0.7)) * rough;
+        *m += (want - *m) * ease;
+    }
+    let max_h = r.height() * 0.22;
+    let ridge: Vec<Pos2> = vis.mountains.iter().enumerate().map(|(j, m)| pos2(r.left() + r.width() * j as f32 / (MOUNT - 1) as f32, horizon - m * max_h)).collect();
+    let body = f.c(theme::with_alpha(night, 0.92));
+    ribbon(f.p, &ridge.iter().map(|p| (*p, body)).collect::<Vec<_>>(), &ridge.iter().map(|p| (pos2(p.x, horizon + 1.0), body)).collect::<Vec<_>>());
+    f.p.add(Shape::line(ridge.clone(), Stroke::new(6.0, f.c(theme::with_alpha(edge, 0.22)))));
+    f.p.add(Shape::line(ridge, Stroke::new(1.8, f.c(edge))));
+    // The floor, and its grid: lines across coming nearer, each square as deep as it's wide,
+    // and lines along into the distance.
+    vgrad(f.p, Rect::from_min_max(pos2(r.left(), horizon), r.max), &[(0.0, f.c(theme::with_alpha(night, 0.9))), (1.0, f.c(theme::with_alpha(night, 0.75)))]);
+    vis.grid_scroll = (vis.grid_scroll + f.dt * (0.6 + f.level() * 2.5 + bass)).fract();
+    let (depth, cell, cx) = (r.bottom() - horizon, r.width() * 0.11, r.center().x);
+    let lit = |a: f32| f.c(light(grid, a));
+    let mut mesh = egui::Mesh::default();
+    for k in 1..FAR as usize {
+        let z = k as f32 - vis.grid_scroll;
+        if z < 0.9 {
+            continue;
+        }
+        let (y, a, w) = (horizon + depth / z, (0.6 + 0.3 * bass) / z.powf(0.6), 1.0 + 5.0 / z);
+        beam(&mut mesh, pos2(r.left(), y), pos2(r.right(), y), (w * 3.0, w * 3.0), (lit(a * 0.35), lit(a * 0.35)));
+        beam(&mut mesh, pos2(r.left(), y), pos2(r.right(), y), (w, w), (lit(a), lit(a)));
+    }
+    for i in -16..=16 {
+        let x = i as f32 * cell;
+        let (far, near) = (pos2(cx + x / FAR, horizon + depth / FAR), pos2(cx + x, r.bottom()));
+        beam(&mut mesh, far, near, (0.8, 9.0), (lit(0.03), lit(0.3)));
+        beam(&mut mesh, far, near, (0.6, 2.6), (lit(0.08), lit(0.85)));
+    }
+    let haze = f.c(light(sun_low, 0.55));
+    beam(&mut mesh, pos2(r.left(), horizon), pos2(r.right(), horizon), (14.0, 14.0), (haze, haze));
+    f.p.add(mesh);
+}
+
+/// Blobs of wax rising and sinking, melting into one another where they meet, each swelling
+/// with its own part of the music.
+fn lava_lamp(vis: &mut Vis, f: &Frame) {
+    let r = f.r;
+    if vis.blobs.is_empty() {
+        vis.blobs = (0..8)
+            .map(|i| Blob {
+                x: 0.12 + 0.76 * vis.rand(),
+                ax: 0.04 + 0.1 * vis.rand(),
+                fx: 0.5 + vis.rand(),
+                px: vis.rand() * TAU,
+                ay: 0.25 + 0.2 * vis.rand(),
+                fy: 0.35 + 0.5 * vis.rand(),
+                py: vis.rand() * TAU,
+                size: 0.09 + 0.07 * vis.rand(),
+                hue: vis.rand(),
+                at: i as f32 / 7.0 * 0.8,
+            })
+            .collect();
+    }
+    vis.lava_clock += f.dt * (0.25 + f.level() * 0.9);
+    let t = vis.lava_clock;
+    let aspect = r.width() / r.height();
+    // Each blob where it is now (across and down, in heights), its size squared, its colour.
+    let blobs: Vec<(f32, f32, f32, [f32; 3])> = vis
+        .blobs
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let v = band(&f.bars, b.at);
+            let rad = b.size * (0.8 + 0.5 * v);
+            let color = match f.variant {
+                0 => hsl(6.0 + b.hue * 36.0, 1.0, 0.5 + 0.08 * v),
+                1 => f.pal[i % 4],
+                _ => hsl(b.hue * 360.0 + f.t * 15.0, 0.95, 0.58),
+            };
+            ((b.x + b.ax * (t * b.fx + b.px).sin()) * aspect, 0.5 + b.ay * (t * b.fy + b.py).sin(), rad * rad, [color.r(), color.g(), color.b()].map(f32::from))
+        })
+        .collect();
+    // A grid over the area, a corner every 12 points or so, each as much inside the wax as
+    // the blobs near it make it. Coarser, the rims show the squares.
+    let (gx, gy) = (((r.width() / 12.0) as usize).clamp(16, 160), ((r.height() / 12.0) as usize).clamp(8, 160));
+    let mut mesh = egui::Mesh::default();
+    for j in 0..=gy {
+        let y = j as f32 / gy as f32;
+        for i in 0..=gx {
+            let u = i as f32 / gx as f32;
+            let (mut field, mut rgb) = (0.0f32, [0.0f32; 3]);
+            for (bx, by, r2, c) in &blobs {
+                let near = r2 / ((u * aspect - bx).powi(2) + (y - by).powi(2) + 1e-4);
+                field += near;
+                for (sum, c) in rgb.iter_mut().zip(c) {
+                    *sum += c * near;
+                }
+            }
+            // Inside where the field passes 1, softly, the rim a little lighter.
+            let inside = ((field - 0.75) / 0.5).clamp(0.0, 1.0);
+            let inside = inside * inside * (3.0 - 2.0 * inside);
+            let rim = (-((field - 1.0) / 0.35).powi(2)).exp() * 0.35;
+            let [cr, cg, cb] = rgb.map(|c| {
+                let c = c / field.max(1e-4);
+                (c + (255.0 - c) * rim).clamp(0.0, 255.0) as u8
+            });
+            mesh.colored_vertex(pos2(r.left() + u * r.width(), r.top() + y * r.height()), f.c(Color32::from_rgba_unmultiplied(cr, cg, cb, (inside * 225.0) as u8)));
+        }
+    }
+    let row = gx as u32 + 1;
+    for j in 0..gy as u32 {
+        for i in 0..gx as u32 {
+            let k = j * row + i;
+            mesh.add_triangle(k, k + 1, k + row);
+            mesh.add_triangle(k + 1, k + row + 1, k + row);
+        }
+    }
+    f.p.add(mesh);
+}
+
+/// Rings spreading on water: a wide one at every kick of the bass (and a gentler one in a
+/// long gap between the kicks it hears), and drops falling with the highs. Each wave a light
+/// crest with a dark trough inside, so it shows on a light cover as on a dark one.
+fn ripples(vis: &mut Vis, f: &Frame) {
+    const MOST: usize = 80;
+    let r = f.r;
+    let side = r.width().min(r.height());
+    // A bass line over the drums can hide most kicks from the beat's ear: without a ring for
+    // a while, one anyway, while there's music, so it never stands still.
+    let since = vis.ripples.iter().filter(|p| p.size >= 1.0).map(|p| p.age).fold(f32::INFINITY, f32::min);
+    let lull = since > 0.9 && f.level() > 0.05;
+    if (f.hit || lull) && vis.ripples.len() < MOST {
+        // On the cover, from its middle; behind everything, off to its sides, where it shows.
+        let at = if f.over {
+            vec2(0.35 + vis.rand() * 0.3, 0.35 + vis.rand() * 0.3)
+        } else {
+            let away = 0.08 + vis.rand() * 0.22;
+            vec2(if vis.rand() < 0.5 { away } else { 1.0 - away }, 0.15 + vis.rand() * 0.7)
+        };
+        let hue = vis.rand();
+        let power = if f.hit { 1.0 } else { 0.55 + 0.6 * f.level() };
+        vis.ripples.push(Ripple { at, age: 0.0, life: 2.6, power, speed: 0.3, size: 1.0, hue });
+    }
+    let drops = (band(&f.bars, 0.7) * 5.0 + f.level() * 1.5) * f.dt;
+    if vis.rand() < drops && vis.ripples.len() < MOST {
+        let (at, hue) = (vec2(vis.rand(), vis.rand()), vis.rand());
+        vis.ripples.push(Ripple { at, age: 0.0, life: 1.4, power: 0.6, speed: 0.12, size: 0.6, hue });
+    }
+    vis.ripples.retain_mut(|p| {
+        p.age += f.dt;
+        p.age < p.life
+    });
+    let (ah, asat, _) = to_hsl(f.accent);
+    for p in &vis.ripples {
+        let c = pos2(r.left() + p.at.x * r.width(), r.top() + p.at.y * r.height());
+        let left = (1.0 - p.age / p.life).powf(1.2);
+        let color = match f.variant {
+            0 => hsl(188.0 + p.hue * 34.0, 0.9, 0.78),
+            1 => hsl(ah, asat.max(0.5), 0.7),
+            _ => hsl(p.hue * 360.0, 0.95, 0.68),
+        };
+        // The wave in front, glowing, and two smaller behind it.
+        for (k, strength) in [1.0, 0.55, 0.3].into_iter().enumerate() {
+            let rad = p.age * p.speed * side - k as f32 * side * 0.025 * p.size;
+            if rad > 1.0 {
+                let a = (p.power * left * strength).min(1.0);
+                let w = (4.0 - k as f32 * 0.9) * p.size.max(0.7);
+                if k == 0 {
+                    f.p.circle_stroke(c, rad, Stroke::new(16.0 * p.size, f.c(theme::with_alpha(color, a * 0.18))));
+                }
+                if rad > w * 1.5 {
+                    f.p.circle_stroke(c, rad - w * 1.2, Stroke::new(w * 1.1, f.c(Color32::from_black_alpha((a * 90.0) as u8))));
+                }
+                f.p.circle_stroke(c, rad, Stroke::new(w, f.c(theme::with_alpha(color, a))));
+            }
+        }
+    }
+}
+
+/// The waveform against itself a moment later and later again: a knot of light in three
+/// dimensions, turning, with a fading trail like an old scope's screen.
+fn oscilloscope(vis: &mut Vis, f: &Frame) {
+    let r = f.r;
+    let peak = f.wave.iter().fold(0.0f32, |m, v| m.max(v.abs())).max(0.06);
+    vis.scope_peak = if peak > vis.scope_peak { peak } else { vis.scope_peak + (peak - vis.scope_peak) * (1.0 - (-f.dt * 3.0).exp()) };
+    vis.scope_turn += f.dt * (0.35 + f.level() * 0.8);
+    let (yaw, pitch) = (vis.scope_turn, 0.45 * (vis.scope_turn * 0.61).sin());
+    let (cy, sy, cp, sp) = (yaw.cos(), yaw.sin(), pitch.cos(), pitch.sin());
+    let gain = 1.0 / vis.scope_peak.max(0.06);
+    let s = |i: usize| (f.wave[i] + f.wave[i + 1]) * 0.5 * gain;
+    let trace: Vec<Vec2> = (0..WAVE - 2 * SCOPE_LAG - 1)
+        .map(|i| {
+            let (x, y, z) = (s(i), s(i + SCOPE_LAG), s(i + 2 * SCOPE_LAG));
+            let (x1, z1) = (x * cy + z * sy, z * cy - x * sy);
+            let (y1, z2) = (y * cp - z1 * sp, y * sp + z1 * cp);
+            // A little nearer, a little bigger.
+            vec2(x1, y1) / (1.0 - z2 * 0.18).max(0.3)
+        })
+        .collect();
+    // The newest always now; the trail a frame of 50 a second each, however fast the screen.
+    vis.scope_clock += f.dt;
+    if vis.scope_clock >= 1.0 / 50.0 || vis.traces.is_empty() {
+        vis.scope_clock = 0.0;
+        vis.traces.push_back(trace);
+        while vis.traces.len() > SCOPE_TRAILS {
+            vis.traces.pop_front();
+        }
+    } else if let Some(newest) = vis.traces.back_mut() {
+        *newest = trace;
+    }
+    let c = r.center();
+    let scale = r.width().min(r.height()) * if f.over { 0.3 } else { 0.36 };
+    let n = vis.traces.len();
+    for (age, trace) in vis.traces.iter().enumerate() {
+        let mut pts: Vec<Pos2> = trace.iter().map(|v| c + *v * scale).collect();
+        // A line's corner between two points in one place has no direction: in silence, all
+        // of them are in the middle.
+        pts.dedup_by(|a, b| a.distance(*b) < 0.25);
+        let strokes: &[(f32, f32)] = if age + 1 == n { &[(10.0, 0.07), (5.0, 0.2), (2.0, 1.0)] } else { &[(1.6, 0.35 * (age + 1) as f32 / n as f32)] };
+        // The rainbow in pieces, each its own colour.
+        let per = if f.variant == 2 { pts.len().div_ceil(18) } else { pts.len() }.max(1);
+        let mut start = 0;
+        while start + 1 < pts.len() {
+            let end = (start + per).min(pts.len() - 1);
+            let color = match f.variant {
+                0 => hsl(125.0, 1.0, 0.6),
+                1 => Color32::from_rgb(235, 245, 255),
+                _ => hsl(start as f32 / pts.len() as f32 * 320.0 + f.t * 40.0, 1.0, 0.62),
+            };
+            for &(w, a) in strokes {
+                f.p.add(Shape::line(pts[start..=end].to_vec(), Stroke::new(w, f.c(theme::with_alpha(color, a)))));
+            }
+            start = end;
+        }
+    }
+}
+
+/// A double helix across the middle, turning, its rungs lit by the music: the bass at either
+/// end, the highs in the middle.
+fn helix(vis: &mut Vis, f: &Frame) {
+    const PAIRS: usize = 44;
+    /// A base pair: across, its two ends (height, and nearness: -1 at the back, 1 in front),
+    /// its band and hue.
+    struct Pair {
+        x: f32,
+        ends: [(f32, f32); 2],
+        v: f32,
+        hue: f32,
+    }
+    enum Piece {
+        Dot(Pos2, f32, Color32),
+        Bar(Pos2, Pos2, f32, Color32),
+    }
+    let r = f.r;
+    vis.helix_turn += f.dt * (0.7 + f.level() * 2.2);
+    let (ah, asat, _) = to_hsl(f.accent);
+    let (cy, margin) = (r.center().y, r.width() * 0.04);
+    let step = (r.width() - 2.0 * margin) / (PAIRS - 1) as f32;
+    let pairs: Vec<Pair> = (0..PAIRS)
+        .map(|i| {
+            let u = i as f32 / (PAIRS - 1) as f32;
+            let v = band(&f.bars, (1.0 - (2.0 * u - 1.0).abs()) * 0.85);
+            let th = i as f32 * 0.42 + vis.helix_turn;
+            let amp = r.height() * 0.13 * (0.75 + 0.6 * v);
+            Pair { x: r.left() + margin + i as f32 * step, ends: [(cy + th.sin() * amp, th.cos()), (cy - th.sin() * amp, -th.cos())], v, hue: u * 300.0 + f.t * 20.0 }
+        })
+        .collect();
+    let strand = |hue: f32, second: bool| match f.variant {
+        0 => hsl(hue + if second { 180.0 } else { 0.0 }, 0.95, 0.6),
+        1 => hsl(ah + if second { 30.0 } else { 0.0 }, asat.max(0.55), if second { 0.5 } else { 0.66 }),
+        _ => f.pal[if second { 2 } else { 0 }],
+    };
+    let rung = |hue: f32, v: f32| {
+        let c = match f.variant {
+            0 => hsl(hue + 90.0, 0.9, 0.35 + 0.35 * v),
+            1 => hsl(ah, asat.max(0.5), 0.35 + 0.35 * v),
+            _ => f.pal[1],
+        };
+        theme::with_alpha(c, 0.45 + 0.55 * v)
+    };
+    // Nearer is lighter, and drawn over what's behind.
+    let lit = |z: f32| 0.4 + 0.3 * (z + 1.0);
+    let mut pieces: Vec<(f32, Piece)> = Vec::with_capacity(PAIRS * 6);
+    for (i, p) in pairs.iter().enumerate() {
+        let mid = pos2(p.x, (p.ends[0].0 + p.ends[1].0) / 2.0);
+        for (s, &(y, z)) in p.ends.iter().enumerate() {
+            let (at, color) = (pos2(p.x, y), strand(p.hue, s == 1));
+            pieces.push((z / 2.0, Piece::Bar(at, mid, 2.0 + 1.5 * p.v, dim(rung(p.hue, p.v), lit(z / 2.0)))));
+            pieces.push((z, Piece::Dot(at, 2.5 + 1.25 * (z + 1.0) + 2.0 * p.v, dim(color, lit(z)))));
+            if let Some(next) = pairs.get(i + 1) {
+                let (ny, nz) = next.ends[s];
+                pieces.push(((z + nz) / 2.0 - 0.01, Piece::Bar(at, pos2(next.x, ny), 2.6, dim(color, lit((z + nz) / 2.0)))));
+            }
+        }
+    }
+    pieces.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, piece) in pieces {
+        match piece {
+            Piece::Dot(at, rad, c) => f.p.circle_filled(at, rad, f.c(c)),
+            Piece::Bar(a, b, w, c) => f.p.line_segment([a, b], Stroke::new(w, f.c(c))),
+        };
+    }
+}
+
+/// Flames licking up from the bottom, taller where the music's louder (the bass in the
+/// middle), and embers flying off at every kick.
+fn fire(vis: &mut Vis, f: &Frame) {
+    let r = f.r;
+    // Cold to white hot.
+    let stops: [(f32, Color32); 5] = match f.variant {
+        0 => [
+            (0.0, Color32::from_rgb(40, 8, 4)),
+            (0.35, Color32::from_rgb(200, 40, 8)),
+            (0.65, Color32::from_rgb(255, 140, 30)),
+            (0.88, Color32::from_rgb(255, 220, 120)),
+            (1.0, Color32::from_rgb(255, 250, 222)),
+        ],
+        1 => [
+            (0.0, Color32::from_rgb(4, 8, 40)),
+            (0.35, Color32::from_rgb(20, 60, 200)),
+            (0.65, Color32::from_rgb(40, 160, 255)),
+            (0.88, Color32::from_rgb(160, 230, 255)),
+            (1.0, Color32::from_rgb(240, 250, 255)),
+        ],
+        _ => {
+            let (h, s, _) = to_hsl(f.accent);
+            let s = s.max(0.6);
+            [(0.0, hsl(h, s, 0.08)), (0.35, hsl(h, s, 0.35)), (0.65, hsl(h + 15.0, s, 0.55)), (0.88, hsl(h + 30.0, s * 0.8, 0.78)), (1.0, hsl(h + 30.0, 0.4, 0.95))]
+        }
+    };
+    // New flames along the bottom, as many more as the music's louder.
+    vis.flame_due += (260.0 + 900.0 * f.level()) * f.dt;
+    while vis.flame_due >= 1.0 {
+        vis.flame_due -= 1.0;
+        if vis.flames.len() >= 1400 {
+            continue;
+        }
+        let x = vis.rand();
+        let up = 0.18 + 0.45 * band(&f.bars, (2.0 * x - 1.0).abs() * 0.75) + 0.08 * vis.rand();
+        let (life, drift, size) = (0.55 + 0.6 * vis.rand(), (vis.rand() - 0.5) * 0.05, 0.6 + 0.6 * vis.rand());
+        vis.flames.push(Flame { pos: vec2(x, 1.02), vel: vec2(drift, -up), life, max: life, size, ember: false });
+    }
+    if f.hit {
+        for _ in 0..20 {
+            let (x, drift, up, life) = (0.2 + 0.6 * vis.rand(), (vis.rand() - 0.5) * 0.25, 0.45 + 0.35 * vis.rand(), 1.2 + vis.rand());
+            vis.flames.push(Flame { pos: vec2(x, 1.0), vel: vec2(drift, -up), life, max: life, size: 1.0, ember: true });
+        }
+    }
+    // Rising, swaying as they go.
+    let t = f.t;
+    vis.flames.retain_mut(|p| {
+        p.life -= f.dt;
+        let sway = (p.pos.y * 9.0 + t * 2.3 + p.size * 7.0).sin() * 0.12 + (t * 1.1 + p.pos.x * 13.0).sin() * 0.05;
+        p.vel.x = (p.vel.x + sway * f.dt) * (-f.dt * 1.5).exp();
+        p.pos += p.vel * f.dt;
+        p.life > 0.0
+    });
+    let (w, h) = (r.width(), r.height());
+    vgrad(f.p, r.with_min_y(r.bottom() - h * 0.16), &[(0.0, Color32::TRANSPARENT), (1.0, f.c(light(ramp(&stops, 0.6), 0.25 + 0.35 * f.level())))]);
+    let puff = w.min(h) * 0.065;
+    let mut mesh = egui::Mesh::default();
+    for p in &vis.flames {
+        let heat = (p.life / p.max).clamp(0.0, 1.0);
+        let at = pos2(r.left() + p.pos.x * w, r.top() + p.pos.y * h);
+        if p.ember {
+            glow(&mut mesh, at, 2.5 + 3.0 * heat, f.c(light(ramp(&stops, 0.7 + 0.3 * heat), heat)));
+        } else {
+            glow(&mut mesh, at, puff * p.size * (0.35 + 0.65 * heat), f.c(light(ramp(&stops, heat), 0.55 * heat.powf(0.7))));
+        }
+    }
+    f.p.add(mesh);
+}
+
 /// The header's visualizer button: a little meter, lit while one is on.
 pub(super) fn button(ui: &mut Ui, compact: bool, on: bool) -> egui::Response {
     let name = crate::tr!("settings-visualizer");
@@ -1225,29 +2122,48 @@ pub(super) fn heading(ui: &mut Ui, text: &str) {
     ui.add_space(2.0);
 }
 
-/// A chip for each style, lit for those `layers` has; one that can't show here (MilkDrop
-/// without OpenGL) greyed out with `why_not` over it. The style clicked, if any.
+/// A chip for each style, lit for those `layers` has, and under a heading of their own,
+/// MilkDrop's slots; one that can't show here (MilkDrop without OpenGL) greyed out with
+/// `why_not` over it. The style clicked, if any.
 fn style_chips(ui: &mut Ui, layers: &[Style], can_show: impl Fn(Style) -> bool, why_not: &str) -> Option<Style> {
     let mut clicked = None;
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-        for s in Style::ALL {
-            if s == Style::Milkdrop && !milkdrop::BUILT_IN {
-                continue;
+    let mut row = |ui: &mut Ui, styles: &mut dyn Iterator<Item = Style>| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+            for s in styles {
+                let on = if s == Style::Off { layers.is_empty() } else { layers.contains(&s) };
+                let shows = can_show(s);
+                // One on that can't show here stays to be turned off. `add_enabled`, not
+                // `add_enabled_ui`: a row can't wrap a Ui of its own, so every chip after it
+                // ran on in one line, past the window's edge.
+                let chip = ui.add_enabled(shows || on, |ui: &mut Ui| widgets::default_chip(ui, s.label(), on));
+                let chip = if shows { chip } else { chip.on_disabled_hover_text(why_not) };
+                if chip.clicked() {
+                    clicked = Some(s);
+                }
             }
-            let on = if s == Style::Off { layers.is_empty() } else { layers.contains(&s) };
-            let shows = can_show(s);
-            // One on that can't show here stays to be turned off. `add_enabled`, not
-            // `add_enabled_ui`: a row can't wrap a Ui of its own, so every chip after it ran
-            // on in one line, past the window's edge.
-            let chip = ui.add_enabled(shows || on, |ui: &mut Ui| widgets::default_chip(ui, s.label(), on));
-            let chip = if shows { chip } else { chip.on_disabled_hover_text(why_not) };
-            if chip.clicked() {
-                clicked = Some(s);
-            }
-        }
-    });
+        });
+    };
+    row(ui, &mut Style::ALL.into_iter().filter(|s| !matches!(s, Style::Milk(_))));
+    if milkdrop::BUILT_IN {
+        heading(ui, crate::tr!("visualizer-milkdrop"));
+        row(ui, &mut Kind::ALL.into_iter().map(Style::Milk));
+    }
     clicked
+}
+
+/// The photosensitivity warning, the first time a visualizer is turned on: Turn on does what
+/// waited for it, and it never asks again; Cancel (or Escape) leaves them off. Whether it shows.
+pub(super) fn warning(app: &mut App, ctx: &egui::Context) -> bool {
+    if app.vis.pending.is_none() {
+        return false;
+    }
+    let answer = super::dialogs::question(ctx, crate::tr!("visualizer-warning-heading"), crate::tr!("visualizer-warning-body"), crate::tr!("visualizer-warning-ok"), app.accent_color());
+    if let Some(agreed) = answer {
+        // The audio thread follows on the next frame (`sync_spectrum`).
+        app.vis.answer_warning(agreed);
+    }
+    true
 }
 
 fn picker(app: &mut App, ui: &mut Ui) {
@@ -1274,7 +2190,7 @@ fn picker(app: &mut App, ui: &mut Ui) {
             }
         });
     }
-    if app.vis.layers.contains(&Style::Milkdrop) {
+    if app.vis.layers.iter().any(|s| matches!(s, Style::Milk(_))) {
         app.vis.milk.picker(ui);
     }
     if app.vis.on() {
@@ -1320,6 +2236,13 @@ pub(super) fn strength(app: &App, over: bool, panel: bool) -> Option<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Settings with the photosensitivity warning already agreed to.
+    fn warned() -> Vis {
+        let mut v = Vis::load(&|_| None);
+        v.warned = true;
+        v
+    }
 
     #[test]
     fn hsl_round_trips() {
@@ -1367,7 +2290,7 @@ mod tests {
     #[test]
     fn layers_survive_a_save_in_the_order_turned_on() {
         let mut saved = std::collections::HashMap::new();
-        let mut v = Vis::load(&|_| None);
+        let mut v = warned();
         for s in [Style::Wavy, Style::Aurora, Style::Fireworks] {
             v.toggle(s);
         }
@@ -1382,8 +2305,16 @@ mod tests {
             saved.insert(k.to_owned(), val);
         });
         assert_eq!(saved["visualizer"], "off");
-        saved.insert("visualizer".into(), "bars, lasers,bars,off,ridges".into());
+        saved.insert("visualizer".into(), "bars, lazers,bars,off,ridges".into());
         assert_eq!(Vis::load(&|k| saved.get(k).cloned()).layers, [Style::Bars, Style::Ridges]);
+        // MilkDrop from before it had slots is its Mix, and only one slot of it shows.
+        saved.insert("visualizer".into(), "milkdrop,wavy,milkdrop-fractal".into());
+        let back = Vis::load(&|k| saved.get(k).cloned());
+        assert_eq!(back.layers, [Style::Milk(Kind::Mix), Style::Wavy]);
+        assert_eq!(back.milk.kind, Kind::Mix);
+        saved.insert("visualizer".into(), "lasers,milkdrop-sparkle".into());
+        let back = Vis::load(&|k| saved.get(k).cloned());
+        assert_eq!((back.layers.as_slice(), back.milk.kind), ([Style::Lasers, Style::Milk(Kind::Sparkle)].as_slice(), Kind::Sparkle));
     }
 
     #[test]
@@ -1398,11 +2329,11 @@ mod tests {
 
     #[test]
     fn v_goes_round_every_style_and_back() {
-        let mut v = Vis::load(&|_| None);
+        let mut v = warned();
         assert!(v.layers.is_empty());
         let cycle = v.cycle();
-        // MilkDrop where projectM is built in and draws, and every other style anywhere.
-        assert_eq!(cycle.len(), Style::ALL.len() - usize::from(!v.milk.available()));
+        // MilkDrop's slots where projectM is built in and draws, and every other style anywhere.
+        assert_eq!(cycle.len(), Style::ALL.len() - if v.milk.available() { 0 } else { Kind::ALL.len() });
         v.step_style(true);
         assert_eq!(v.layers, [Style::Classic]);
         v.step_style(false);
@@ -1417,7 +2348,7 @@ mod tests {
 
     #[test]
     fn with_several_on_v_changes_only_the_newest() {
-        let mut v = Vis::load(&|_| None);
+        let mut v = warned();
         v.toggle(Style::Wavy);
         v.toggle(Style::Bars);
         v.step_style(true);
@@ -1433,7 +2364,7 @@ mod tests {
 
     #[test]
     fn chips_turn_styles_on_and_off_and_off_turns_all_off() {
-        let mut v = Vis::load(&|_| None);
+        let mut v = warned();
         v.toggle(Style::Snowfall);
         v.toggle(Style::Starfield);
         assert!(v.on());
@@ -1448,14 +2379,17 @@ mod tests {
     fn what_fills_the_area_draws_under_what_floats_on_it() {
         let mut all: Vec<Style> = Style::ALL.into_iter().filter(|&s| s != Style::Off).collect();
         all.sort_by_key(|s| s.depth());
-        assert_eq!(all.first(), Some(&Style::Milkdrop));
+        assert!(matches!(all.first(), Some(Style::Milk(_))));
         assert_eq!(all.last(), Some(&Style::Wavy));
         assert!(Style::Aurora.depth() < Style::Starfield.depth() && Style::Ridges.depth() < Style::Fireworks.depth());
+        // The scenes that fill it under the things that float, the scope's trace near the top.
+        assert!(Style::Synthwave.depth() < Style::Tunnel.depth() && Style::LavaLamp.depth() < Style::Ripples.depth());
+        assert!(Style::Fire.depth() < Style::Lasers.depth() && Style::Oscilloscope.depth() > Style::Helix.depth());
     }
 
     #[test]
     fn a_style_with_variants_is_named_with_its_variant() {
-        let mut v = Vis::load(&|_| None);
+        let mut v = warned();
         v.set_style(Style::Wavy);
         assert_eq!(v.name(), Style::Wavy.label());
         v.set_style(Style::Bars);
@@ -1507,7 +2441,7 @@ mod tests {
                 }
                 let shown = widgets::menu_popup(&resp).close_behavior(egui::PopupCloseBehavior::IgnoreClicks).show(|ui| {
                     widgets::menu_body(ui, 300.0);
-                    egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| style_chips(ui, &[Style::Wavy], |s| s != Style::Milkdrop, "no OpenGL"));
+                    egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| style_chips(ui, &[Style::Wavy], |s| !matches!(s, Style::Milk(_)), "no OpenGL"));
                 });
                 let size = shown.expect("the menu shows").response.rect.size();
                 assert!(size.x < 340.0, "frame {frame}: the menu grew {} wide", size.x);
@@ -1516,5 +2450,96 @@ mod tests {
             out.textures_delta.clear();
         }
     }
-}
 
+    #[test]
+    fn the_first_visualizer_waits_for_the_warning_and_only_the_first() {
+        let mut v = Vis::load(&|_| None);
+        assert!(!v.warned);
+        // A chip, or V: nothing yet, the warning instead.
+        v.toggle(Style::Aurora);
+        assert!(v.layers.is_empty());
+        assert_eq!(v.pending, Some(Pending::Toggle(Style::Aurora)));
+        assert!(!v.step_style(true));
+        assert!(v.layers.is_empty() && v.pending == Some(Pending::Step(true)));
+        // Cancel leaves them off, and asks again next time.
+        v.answer_warning(false);
+        assert!(v.layers.is_empty() && v.pending.is_none() && !v.warned);
+        v.toggle(Style::Fire);
+        v.answer_warning(true);
+        assert_eq!(v.layers, [Style::Fire]);
+        assert!(v.warned && v.pending.is_none());
+        // Never again, and it's kept.
+        v.toggle(Style::Wavy);
+        assert!(v.step_style(true));
+        assert!(v.pending.is_none());
+        let mut saved = std::collections::HashMap::new();
+        v.toggle(Style::Off);
+        v.save(&mut |k, val| {
+            saved.insert(k.to_owned(), val);
+        });
+        assert!(Vis::load(&|k| saved.get(k).cloned()).warned);
+        // Someone with visualizers on from before the warning isn't asked.
+        assert!(Vis::load(&|k| (k == "visualizer").then(|| "wavy".to_owned())).warned);
+        assert!(!Vis::load(&|k| (k == "visualizer").then(|| "off".to_owned())).warned);
+    }
+
+    #[test]
+    fn milkdrop_shows_one_slot_at_a_time() {
+        let mut v = warned();
+        v.toggle(Style::Milk(Kind::Fractal));
+        v.toggle(Style::Wavy);
+        v.toggle(Style::Milk(Kind::Sparkle));
+        assert_eq!(v.layers, [Style::Wavy, Style::Milk(Kind::Sparkle)]);
+        assert_eq!(v.milk.kind, Kind::Sparkle);
+        if v.milk.available() {
+            assert_eq!(v.name(), format!("{} + {} · {}", Style::Wavy.label(), crate::tr!("visualizer-milkdrop"), Kind::Sparkle.label()));
+            // V on from it goes to the next slot in its place.
+            v.step_style(true);
+            assert_eq!(v.layers, [Style::Wavy, Style::Milk(Kind::Supernova)]);
+            assert_eq!(v.milk.kind, Kind::Supernova);
+            // With a slot under the newest, V takes the newest round the other styles only.
+            v.toggle(Style::Tunnel);
+            for _ in 0..Style::ALL.len() {
+                v.step_style(true);
+                assert_eq!(v.layers.iter().filter(|s| matches!(s, Style::Milk(_))).count(), 1, "{:?}", v.layers);
+            }
+        }
+    }
+
+    #[test]
+    fn every_style_draws_only_finite_shapes_however_big_and_whatever_it_hears() {
+        let ctx = egui::Context::default();
+        let accent = Color32::from_rgb(200, 60, 90);
+        let natives: Vec<Style> = Style::ALL.into_iter().filter(|s| !matches!(s, Style::Off | Style::Milk(_))).collect();
+        for &style in &natives {
+            for variant in 0..style.variants().len().max(1) {
+                for over in [true, false] {
+                    for (size, loud) in [(vec2(640.0, 360.0), true), (vec2(640.0, 360.0), false), (vec2(60.0, 500.0), true), (vec2(5.0, 5.0), true)] {
+                        let mut v = warned();
+                        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+                        let mut out = ctx.run_ui(input, |ui| {
+                            let rect = Rect::from_min_size(pos2(10.0, 20.0), size);
+                            for i in 0..12 {
+                                // A kick every sixth frame over a steady middle, and a wave.
+                                let bass = if i % 6 == 0 { 0.9 } else { 0.25 };
+                                let bars = std::array::from_fn(|b| if !loud { 0.0 } else if b < 6 { bass } else { 0.5 - b as f32 / BARS as f32 * 0.4 });
+                                let wave = std::array::from_fn(|n| if loud { (n as f32 * 0.07 + i as f32).sin() * 0.4 + (n as f32 * 0.31).sin() * 0.1 } else { 0.0 });
+                                let f = Frame { p: ui.painter(), r: rect, bars, wave, dt: 1.0 / 60.0, t: 100.0 + i as f32 / 60.0, accent, pal: swatches(accent, None), k: 1.0, over, variant, hit: loud && i % 6 == 0 };
+                                draw(&mut v, style, &f);
+                            }
+                        });
+                        out.textures_delta.clear();
+                        if loud && size.x > 100.0 {
+                            assert!(!out.shapes.is_empty(), "{style:?} {variant} drew nothing");
+                        }
+                        for prim in ctx.tessellate(out.shapes, out.pixels_per_point) {
+                            if let egui::epaint::Primitive::Mesh(mesh) = prim.primitive {
+                                assert!(mesh.vertices.iter().all(|p| p.pos.x.is_finite() && p.pos.y.is_finite()), "{style:?} {variant} over {over} at {size:?}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

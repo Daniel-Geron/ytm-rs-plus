@@ -47,8 +47,7 @@ pub const KEYS: &[&str] = &[
     "mini_cover_opacity", "mini_pill_opacity",
     // In this fork: ThemeSong's colors and visualizers, Video Speed Controller's keys
     "accent_saturation", "accent_brightness", "dynamic_pages", "visualizer_variants", "visualizer_on_cover", "visualizer_on_video", "visualizer_milk_secs",
-    "visualizer_milk_kinds_off", "speed_keys",
-    "speed_step", "speed_preferred", "speed_skip", "speed_remember", "speed_show",
+    "speed_keys", "speed_step", "speed_preferred", "speed_skip", "speed_remember", "speed_show",
     // Updates and Discord
     "auto_update", "update_channel", "discord_enabled", "discord",
 ];
@@ -65,7 +64,7 @@ const NUMBERS: &[&str] = &[
 const TEXT: &[&str] = &[
     "shuffle_mode", "normalize", "crossfade_style", "crossfeed", "reverb_room", "content_language", "content_country", "start_page", "download_lyrics",
     "download_format", "language", "appearance", "custom_accent", "theme", "font", "lyric_providers", "lyric_lang", "lyric_fallback_lang", "lyric_skip_languages", "lyric_skip_romanization", "lyric_weight",
-    "lyric_look", "lyric_font", "mini_scroll_action", "update_channel", "sing_model", "visualizer", "visualizer_milk_kinds_off",
+    "lyric_look", "lyric_font", "mini_scroll_action", "update_channel", "sing_model", "visualizer",
 ];
 /// No text preference comes close to this long.
 const MAX_TEXT: usize = 1000;

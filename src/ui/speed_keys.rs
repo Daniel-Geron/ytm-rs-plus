@@ -120,9 +120,11 @@ impl App {
     /// V and Shift+V, and the wheel over the visualizer button: the next visualizer style, or
     /// the one before, its name shown for a moment.
     pub(super) fn step_visualizer(&mut self, forward: bool, now: f64) {
-        // The audio thread follows on the next frame (`sync_spectrum`).
-        self.vis.step_style(forward);
-        self.speed_keys.flash = Some((self.vis.name(), now));
+        // The audio thread follows on the next frame (`sync_spectrum`). The first time ever,
+        // the photosensitivity warning comes first, and nothing has changed to show.
+        if self.vis.step_style(forward) {
+            self.speed_keys.flash = Some((self.vis.name(), now));
+        }
     }
 
     /// B and Shift+B: MilkDrop's next preset, or the one before, its name shown for a moment.

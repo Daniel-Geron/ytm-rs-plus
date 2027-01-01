@@ -3174,6 +3174,7 @@ impl eframe::App for App {
         self.ask_lyrics(ctx);
         self.sync_spectrum();
         self.vis.milk.tidy(ctx);
+        self.vis.milk.scan(ctx);
         // Nothing takes a video's frames now, while its decoder would go on working in bursts.
         if self.window_hidden || self.mini.busy() {
             self.drop_cover_clip(now);

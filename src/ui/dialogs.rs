@@ -160,6 +160,11 @@ impl App {
         if self.move_downloads.moving() {
             return;
         }
+        // ytm-rs-plus: a visualizer turned on for the first time waits for the warning about
+        // flashing lights. Only a click or V asks for it, so nothing else is open.
+        if self.dialog.is_none() && super::visualizer::warning(self, ctx) {
+            return;
+        }
         // Done added to playlists that had some of the songs: their questions, one by one,
         // once nothing else is open.
         if self.dialog.is_none() && !self.mini.busy() {
@@ -1388,7 +1393,7 @@ fn download_confirmation(ctx: &egui::Context, prompt: &DownloadConfirmation, acc
 
 /// A question that isn't about deleting anything, as a modal card with its answer in the
 /// accent: Some(true) yes, Some(false) cancel, None still open.
-fn question(ctx: &egui::Context, heading: &str, body: &str, label: &str, accent: Color32) -> Option<bool> {
+pub(super) fn question(ctx: &egui::Context, heading: &str, body: &str, label: &str, accent: Color32) -> Option<bool> {
     let id = egui::Id::unique("confirm-question");
     widgets::modal_extras(ctx, id);
     let modal = egui::Modal::new(id).frame(notes::surface()).backdrop_color(theme::shade(0.55)).show(ctx, |ui| {
