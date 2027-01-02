@@ -1,8 +1,8 @@
 //! ytm-rs-plus: MilkDrop as one of Now playing's visualizers, through projectM (LGPL-2.1,
 //! vendored in vendor/projectm and built by build.rs, for Windows). The presets of projectM's
-//! "Cream of the Crop" pack are built in (assets/milkdrop), less those that flash the whole
-//! screen; each kind of them (Fractal, Supernova...) is a slot of the visualizer picker of
-//! its own, and Mix is all of them. projectM draws at up to 60 frames a second into a texture
+//! "Cream of the Crop" pack are built in (assets/milkdrop), less those that flash; each kind
+//! of them (Fractal, Supernova...) is a slot of the visualizer picker of its own, and Mix is
+//! all of them. projectM draws at up to 60 frames a second into a texture
 //! of its own, which each frame of the window lays where the visualizer goes: behind
 //! everything, or over the cover or a video, lighting it up where MilkDrop draws and leaving
 //! it be where MilkDrop is black. A new preset of the slot fades in every half minute (or as
@@ -1237,13 +1237,13 @@ void main() {
     }
 
     /// Dev hook: `YTM_MILK_SCAN=<file>` measures how each built-in preset's brightness swings,
-    /// to find the ones that flash the whole screen (they go in assets/milkdrop/skip.txt). Each
-    /// plays four seconds of made-up dance music at 60 frames a second, as fast as the GPU
+    /// to find the ones that flash (they go in assets/milkdrop/skip.txt). Each plays eleven
+    /// seconds of made-up dance music (see `Synth`) at 60 frames a second, as fast as the GPU
     /// draws (projectM's clock set by the frame), into a small texture read back after every
     /// frame. The file gets a line per preset: its name, `ok` (or `failed` to load, or
-    /// `crashed` if the app died on it), then the relative luminance (‰) of the whole frame at
-    /// each frame, and of each quarter of it, tab-separated. A file already there is carried
-    /// on. `YTM_MILK_SCAN_PART=k/n` takes every n-th preset from the k-th,
+    /// `crashed` if the app died on it), then tab-separated series of a number for each frame
+    /// (space-separated), as `measure` lists them. A file already there is carried on.
+    /// `YTM_MILK_SCAN_PART=k/n` takes every n-th preset from the k-th,
     /// `YTM_MILK_SCAN_ONLY=<file>` the presets named in it (one a line), and
     /// `YTM_MILK_SCAN_SHOTS=<dir>` saves a sheet of each one's frames there. The app quits
     /// when it's done.
@@ -1256,16 +1256,26 @@ void main() {
 
         const SIZE: [i32; 2] = [192, 108];
         /// Frames each preset plays; the first second only settles it.
-        const FRAMES: u32 = 240;
+        const FRAMES: u32 = 660;
         const RATE: f64 = 48_000.0;
         /// The sound in a frame at 60 a second.
         const PER_FRAME: usize = 800;
-        /// The sheet: every 3rd frame from the second one on, 6 across and 4 down.
-        const SHEET: (u32, u32, u32) = (60, 3, 24);
+        /// The frame is measured whole and in a grid of this many across and down.
+        const GRID: usize = 4;
+        /// Series in a line (see `measure`).
+        const SERIES: usize = 1 + GRID * GRID + 3 + 3;
+        /// How much lighter or darker (CIE L*, 0 to 100) a pixel has to get, and within how many
+        /// frames, to count as flashing.
+        const JUMP: f32 = 20.0;
+        const JUMP_FRAMES: u32 = 2;
+        /// The sheet: every 2nd frame from the second one on, 20 across and 15 down.
+        const SHEET: (u32, u32, u32, u32) = (60, 2, 20, 15);
 
-        /// Made-up dance music, the same for every preset: a kick on every beat at 126 a
-        /// minute, a snare on two and four, hats on the eighths, a bass line, a chord and a
-        /// little arpeggio.
+        /// Made-up dance music, the same for every preset, at 126 beats a minute: three bars of
+        /// a kick on every beat, a snare on two and four, hats on the eighths, a bass line, a
+        /// chord and a little arpeggio; a bar without the kick and bass that ends in a snare
+        /// roll; then the drop, louder, with a crash. After the quiet bar projectM hears the
+        /// drop's kicks as much bigger beats than before, as with real music.
         struct Synth {
             n: u64,
             rng: u32,
@@ -1286,32 +1296,50 @@ void main() {
                     self.n += 1;
                     let b = t / BEAT;
                     let tb = b.fract() * BEAT;
+                    let beat = b as u64;
+                    // Bars 1-3 the groove, bar 4 the break, the drop from bar 5.
+                    let (groove, gain) = match beat / 4 {
+                        0..=2 => (true, 1.0),
+                        3 => (false, 1.0),
+                        _ => (true, 1.15),
+                    };
                     // A falling sine: 148 Hz down to 48.
-                    let kick = (TAU * (48.0 * tb + 3.5 * (1.0 - (-tb / 0.035).exp()))).sin() * (-tb / 0.13).exp() * 0.9;
+                    let kick = if groove { (TAU * (48.0 * tb + 3.5 * (1.0 - (-tb / 0.035).exp()))).sin() * (-tb / 0.13).exp() * 0.9 } else { 0.0 };
                     self.rng = self.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                     let noise = f64::from(self.rng >> 8) / f64::from(1u32 << 24) * 2.0 - 1.0;
-                    let snare = if (b as u64) % 2 == 1 { noise * (-tb / 0.08).exp() * 0.35 + (TAU * 190.0 * tb).sin() * (-tb / 0.05).exp() * 0.2 } else { 0.0 };
-                    self.lp += (noise as f32 - self.lp) * 0.35;
+                    let hit = |since: f64, loud: f64| noise * (-since / 0.08).exp() * 0.35 * loud + (TAU * 190.0 * since).sin() * (-since / 0.05).exp() * 0.2 * loud;
                     let t8 = (b * 2.0).fract() * BEAT / 2.0;
+                    let snare = if groove {
+                        if beat % 2 == 1 { hit(tb, 1.0) } else { 0.0 }
+                    } else if beat % 4 >= 2 {
+                        // The roll: every eighth, getting louder.
+                        hit(t8, 0.4 + 0.6 * ((b % 4.0) - 2.0) / 2.0)
+                    } else {
+                        0.0
+                    };
+                    self.lp += (noise as f32 - self.lp) * 0.35;
                     let hat = f64::from(noise as f32 - self.lp) * (-t8 / 0.02).exp() * 0.14;
+                    // A second of crash from the drop.
+                    let drop_at = 16.0 * BEAT;
+                    let crash = if t >= drop_at { f64::from(noise as f32 - self.lp) * (-(t - drop_at) / 0.4).exp() * 0.3 } else { 0.0 };
                     let f = [55.0, 55.0, 65.41, 49.0][(b / 2.0) as usize % 4];
-                    let bass = (2.0 * (t * f).fract() - 1.0) * 0.2 * (1.0 - 0.7 * (-tb / 0.1).exp());
+                    let bass = if groove { (2.0 * (t * f).fract() - 1.0) * 0.2 * (1.0 - 0.7 * (-tb / 0.1).exp()) } else { 0.0 };
                     let chord = [220.0, 277.18, 329.63].iter().map(|f| (TAU * f * t).sin()).sum::<f64>() * 0.04 * (0.7 + 0.3 * (TAU * 0.25 * t).sin());
                     let t16 = (b * 4.0).fract() * BEAT / 4.0;
                     let lead = (TAU * [880.0, 1108.73, 1318.51, 1760.0][(b * 4.0) as usize % 4] * t).sin() * (-t16 / 0.08).exp() * 0.08;
-                    let both = kick + snare + bass + chord;
+                    let both = (kick + snare + bass) * gain + chord + crash;
                     out.push((both + hat * 0.8 + lead).clamp(-1.0, 1.0) as f32);
                     out.push((both + hat + lead * 0.7).clamp(-1.0, 1.0) as f32);
                 }
             }
         }
 
-        /// The preset playing: its index, its next frame, the luminance so far (the whole frame
-        /// and its quarters) and the sheet of its frames.
+        /// The preset playing: its index, its next frame, the series so far and the sheet of its
+        /// frames.
         struct Current {
             i: usize,
             frame: u32,
-            series: [Vec<u16>; 5],
+            series: Vec<Vec<u16>>,
             sheet: Option<image::RgbaImage>,
         }
 
@@ -1328,6 +1356,10 @@ void main() {
             pixels: Vec<u8>,
             /// sRGB to linear light.
             lin: [f32; 256],
+            /// Relative luminance (in 4096ths) to CIE lightness, L*.
+            lightness: Vec<f32>,
+            /// Each pixel's lightness in the last three frames, a frame after another.
+            history: Vec<f32>,
             shots: Option<PathBuf>,
             started: Instant,
             done: usize,
@@ -1369,6 +1401,12 @@ void main() {
                     let c = v as f32 / 255.0;
                     if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
                 });
+                let lightness = (0..4096)
+                    .map(|v| {
+                        let y = v as f32 / 4095.0;
+                        if y > 216.0 / 24389.0 { 116.0 * y.cbrt() - 16.0 } else { y * 24389.0 / 27.0 }
+                    })
+                    .collect();
                 let shots = var("YTM_MILK_SCAN_SHOTS").map(PathBuf::from);
                 Some(Self {
                     out,
@@ -1381,6 +1419,8 @@ void main() {
                     sound: Vec::new(),
                     pixels: vec![0; (SIZE[0] * SIZE[1] * 4) as usize],
                     lin,
+                    lightness,
+                    history: vec![0.0; (SIZE[0] * SIZE[1] * 3) as usize],
                     shots,
                     started: Instant::now(),
                     done: 0,
@@ -1445,8 +1485,10 @@ void main() {
                         continue;
                     }
                     self.synth = Synth::new();
-                    let sheet = self.shots.as_ref().map(|_| image::RgbaImage::new(SIZE[0] as u32 * 6, SIZE[1] as u32 * 4));
-                    self.current = Some(Current { i, frame: 0, series: Default::default(), sheet });
+                    let (_, _, across, down) = SHEET;
+                    let sheet = self.shots.as_ref().map(|_| image::RgbaImage::new(SIZE[0] as u32 * across, SIZE[1] as u32 * down));
+                    let series = (0..SERIES).map(|_| Vec::with_capacity(FRAMES as usize)).collect();
+                    self.current = Some(Current { i, frame: 0, series, sheet });
                     return true;
                 }
                 false
@@ -1465,26 +1507,15 @@ void main() {
                     return;
                 }
                 let [w, h] = SIZE.map(|v| v as usize);
-                let (mut all, mut quarters) = (0.0f64, [0.0f64; 4]);
-                for (n, p) in self.pixels.as_chunks::<4>().0.iter().enumerate() {
-                    let l = f64::from(0.2126 * self.lin[p[0] as usize] + 0.7152 * self.lin[p[1] as usize] + 0.0722 * self.lin[p[2] as usize]);
-                    let (x, y) = (n % w, n / w);
-                    all += l;
-                    quarters[usize::from(y < h / 2) * 2 + usize::from(x >= w / 2)] += l;
-                }
-                let permille = |sum: f64, of: usize| (sum / of as f64 * 1000.0).round() as u16;
-                cur.series[0].push(permille(all, w * h));
-                for (q, sum) in quarters.iter().enumerate() {
-                    cur.series[q + 1].push(permille(*sum, w * h / 4));
-                }
-                let (first, every, count) = SHEET;
+                measure(&self.pixels, &self.lin, &self.lightness, &mut self.history, cur);
+                let (first, every, across, down) = SHEET;
                 if let Some(sheet) = cur.sheet.as_mut()
                     && cur.frame >= first
                     && (cur.frame - first).is_multiple_of(every)
-                    && (cur.frame - first) / every < count
+                    && (cur.frame - first) / every < across * down
                 {
                     let k = (cur.frame - first) / every;
-                    let (ox, oy) = ((k % 6) * w as u32, (k / 6) * h as u32);
+                    let (ox, oy) = ((k % across) * w as u32, (k / across) * h as u32);
                     for (n, p) in self.pixels.as_chunks::<4>().0.iter().enumerate() {
                         // Read back bottom row first.
                         let (x, y) = ((n % w) as u32, (h - 1 - n / w) as u32);
@@ -1510,6 +1541,53 @@ void main() {
                     let secs = self.started.elapsed().as_secs_f32();
                     log::info!("MilkDrop scan: {} of {} in {secs:.0} s", self.done, self.todo.len());
                 }
+            }
+        }
+
+        /// A frame's numbers onto the preset's series: the relative luminance (in 10,000ths) of
+        /// the whole frame, then of each square of the grid, row by row from the top; the whole
+        /// frame's mean red, green and blue (linear, in 10,000ths); the share of its pixels (‰)
+        /// that got `JUMP` lighter, and darker, than they were `JUMP_FRAMES` (1 or 2) frames
+        /// before; and how much the pixels' lightness changed since the frame before, on average
+        /// (L* in 100ths). `pixels` are as read back: RGBA, the bottom row first.
+        fn measure(pixels: &[u8], lin: &[f32; 256], lightness: &[f32], history: &mut [f32], cur: &mut Current) {
+            let [w, h] = SIZE.map(|v| v as usize);
+            let area = w * h;
+            let (mut all, mut rgb, mut squares) = (0.0f64, [0.0f64; 3], [0.0f64; GRID * GRID]);
+            let (mut lighter, mut darker, mut moved) = (0usize, 0usize, 0.0f64);
+            // `history` holds the last three frames in turn.
+            let at = |frame: u32| (frame % 3) as usize * area;
+            let (now, last, back) = (at(cur.frame), at(cur.frame + 2), at(cur.frame + 3 - JUMP_FRAMES));
+            for (n, p) in pixels.as_chunks::<4>().0.iter().enumerate() {
+                let [r, g, b] = [p[0], p[1], p[2]].map(|c| lin[c as usize]);
+                let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                all += f64::from(y);
+                for (sum, c) in rgb.iter_mut().zip([r, g, b]) {
+                    *sum += f64::from(c);
+                }
+                let (x, row) = (n % w, h - 1 - n / w);
+                squares[row * GRID / h * GRID + x * GRID / w] += f64::from(y);
+                let l = lightness[(y.clamp(0.0, 1.0) * 4095.0).round() as usize];
+                history[now + n] = l;
+                if cur.frame >= JUMP_FRAMES {
+                    let d = l - history[back + n];
+                    if d >= JUMP {
+                        lighter += 1;
+                    } else if d <= -JUMP {
+                        darker += 1;
+                    }
+                }
+                if cur.frame >= 1 {
+                    moved += f64::from((l - history[last + n]).abs());
+                }
+            }
+            let mean = |sum: f64, of: usize, scale: f64| (sum / of as f64 * scale).round().clamp(0.0, f64::from(u16::MAX)) as u16;
+            let values = std::iter::once(mean(all, area, 10_000.0))
+                .chain(squares.iter().map(|&s| mean(s, area / (GRID * GRID), 10_000.0)))
+                .chain(rgb.iter().map(|&s| mean(s, area, 10_000.0)))
+                .chain([mean(lighter as f64, area, 1000.0), mean(darker as f64, area, 1000.0), mean(moved, area, 100.0)]);
+            for (series, v) in cur.series.iter_mut().zip(values) {
+                series.push(v);
             }
         }
 
@@ -1574,7 +1652,7 @@ mod tests {
     #[test]
     fn the_presets_built_in_read() {
         let pack = pack::get().expect("assets/milkdrop/presets.bin reads");
-        assert!(pack.len() > 7000, "{} presets", pack.len());
+        assert!(pack.len() > 5000, "{} presets", pack.len());
         assert_eq!(pack.kinds, ["Dancer", "Drawing", "Fractal", "Geometric", "Hypnotic", "Particles", "Reaction", "Sparkle", "Supernova", "Waveform"]);
         for i in [0, pack.len() / 2, pack.len() - 1] {
             assert_eq!(pack.find(pack.name(i)), Some(i));
